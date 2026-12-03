@@ -102,11 +102,13 @@ async function viewHome() {
   const dcoast = new Set(((cfg && cfg.destinations && cfg.destinations.coast) || []).map(x => x.toLowerCase()));
   const region = t => t === "Nairobi" ? "Kenya · Capital" : ["Kampala", "Mbale"].includes(t) ? "Uganda" : dcoast.has(t.toLowerCase()) ? "Kenya · Coast" : "Kenya";
   const combo = (input, listEl, getGroups, onPick, badge) => {
-    const hide = () => { listEl.hidden = true; input.setAttribute("aria-expanded", "false"); };
+    let lastQ = null;
+    const hide = () => { listEl.hidden = true; lastQ = null; input.setAttribute("aria-expanded", "false"); };
     const pick = v => { input.value = v; hide(); onPick && onPick(v); };
     const flat = () => getGroups("").flatMap(g => g.items);
     const show = () => {
       const q = input.value.trim().toLowerCase();
+      if (!listEl.hidden && q === lastQ) return; lastQ = q;
       const groups = getGroups(q).map(g => ({ title: g.title, items: g.items.filter(x => !q || x.toLowerCase().includes(q)).sort((a, b) => (!q ? 0 : (b.toLowerCase().startsWith(q) - a.toLowerCase().startsWith(q)))).slice(0, q ? 40 : 400) })).filter(g => g.items.length);
       listEl.innerHTML = groups.length ? `<li class="hint-li sel">Select city</li>` + groups.map(g => `<li class="grp">${esc(g.title)}</li>` + g.items.map(h => `<li role="option" data-v="${esc(h)}"><span class="ci">${ico.pin("#e3221c")}</span><span class="cn"><b>${esc(h)}</b><small>${esc(region(h))}</small></span>${badge && badge(h) ? `<span class="tag">${esc(badge(h))}</span>` : ""}</li>`).join("")).join("") : `<li class="hint-li">No matching place. Check the spelling.</li>`;
       listEl.hidden = false; input.setAttribute("aria-expanded", "true"); listEl.scrollTop = 0;
@@ -116,7 +118,9 @@ async function viewHome() {
     input.addEventListener("click", () => { if (listEl.hidden) show(); });
     input.addEventListener("blur", () => setTimeout(() => { hide(); const m = exact(flat(), input.value); if (m) input.value = m; }, 150));
     input.addEventListener("keydown", e => { if (e.key === "Enter" && !listEl.hidden) { const f = listEl.querySelector("[data-v]"); if (f) { e.preventDefault(); pick(f.dataset.v); } } });
-    listEl.addEventListener("pointerdown", e => { const li = e.target.closest("[data-v]"); if (li) { e.preventDefault(); pick(li.dataset.v); } });
+    // Keep focus in the input while the list is touched, and choose a town only on a real tap (a scroll swipe never fires click).
+    listEl.addEventListener("mousedown", e => e.preventDefault());
+    listEl.addEventListener("click", e => { const li = e.target.closest("[data-v]"); if (li) pick(li.dataset.v); });
   };
   const POPULAR = ["Nairobi", "Mombasa", "Malindi", "Kisumu", "Nakuru", "Kampala"];
   const byPopular = list => [...list].sort((a, b) => ((POPULAR.indexOf(a) + 1 || 99) - (POPULAR.indexOf(b) + 1 || 99)) || a.localeCompare(b));
