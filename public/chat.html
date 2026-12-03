@@ -180,17 +180,18 @@
       } else if (m.type === "booking" && m.booking) {
         const b = m.booking, paid = b.status === "paid";
         el.classList.add("card-msg", "bookcard");
-        body = '<div class="sum-top">' + logo + '<span class="pill ' + (paid ? "ok" : "") + '">' + (paid ? "Paid" : "Booking received") + '</span></div>' +
-          '<h4>' + esc(b.from) + " → " + esc(b.to) + '</h4>' +
-          '<div class="kv"><span>Date &amp; time</span><b>' + esc(longD(b.date)) + " · " + esc(b.time) + '</b></div>' +
-          '<div class="kv"><span>Seat</span><b>' + esc(b.seats) + '</b></div>' +
-          '<div class="kv"><span>Status</span><b class="stat ' + (paid ? "paid" : "booked") + '">' + (paid ? "Paid" : "Booked") + '</b></div>' +
-          (b.boarding ? '<div class="kv"><span>Boarding</span><b>' + esc(b.boarding) + '</b></div>' : "") +
-          (b.dropoff ? '<div class="kv"><span>Dropping</span><b>' + esc(b.dropoff) + '</b></div>' : "") +
-          '<div class="kv"><span>Reference</span><b>' + esc(b.ref) + '</b></div>' +
-          '<div class="kv amt"><span>Total to pay</span><b>' + ksh(b.amount) + '</b></div>' +
-          '<div class="bk-qr"><div class="bk-qrbox">' + qrSvg("MASH POA|BOOKING|" + [b.ref, String(b.from) + "-" + String(b.to), b.date + " " + b.time, "Seat " + b.seats].join("|"), 150) + '</div>' +
-          '<div class="bk-qrcap">Booking QR · ' + (paid ? "payment confirmed" : "valid once payment is confirmed") + '</div></div>';
+        const pax = Array.isArray(b.pax) && b.pax.length ? b.pax : String(b.seats || "").split(",").map(x => ({ name: "", seat: x.trim() })).filter(x => x.seat);
+        body = '<div class="bk-bar"><span>MASH POA · BOOKING</span><em class="' + (paid ? "ok" : "") + '">' + (paid ? "CONFIRMED" : "AWAITING PAYMENT") + '</em></div><div class="bk-in">' +
+          '<div class="bk-ref">BOOKING REFERENCE · ' + esc(b.ref) + '</div>' +
+          '<div class="bk-rt"><b>' + esc(b.from) + '</b><i>→</i><b>' + esc(b.to) + '</b></div>' +
+          '<div class="bk-grid"><div><small>Travel date</small><b>' + esc(longD(b.date)) + '</b></div><div><small>Departure</small><b>' + esc(b.time) + '</b></div>' +
+          (b.boarding ? '<div><small>Boarding</small><b>' + esc(b.boarding) + '</b></div>' : "") + (b.dropoff ? '<div><small>Dropping</small><b>' + esc(b.dropoff) + '</b></div>' : "") +
+          (b.phone ? '<div><small>Contact</small><b>' + esc(b.phone) + '</b></div>' : "") + '<div><small>Passengers</small><b>' + pax.length + '</b></div></div>' +
+          '<div class="bk-pt">PASSENGER DETAILS</div>' + pax.map(x => '<div class="bk-p"><b>' + esc(x.name || "Passenger") + '</b><span>Seat ' + esc(x.seat) + '</span></div>').join("") +
+          '<div class="bk-tot"><span>TOTAL FARE</span><strong>' + ksh(b.amount) + '</strong></div>' +
+          '<div class="bk-qr"><div class="bk-qrbox">' + qrSvg("MASH POA|BOOKING|" + [b.ref, String(b.from) + "-" + String(b.to), b.date + " " + b.time, "Seat " + b.seats].join("|"), 124) + '</div>' +
+          '<div class="bk-qrcap">Booking QR · ' + (paid ? "payment confirmed" : "valid once payment is confirmed") + '</div></div></div>' +
+          '<div class="bk-st ' + (paid ? "ok" : "wait") + '">' + (paid ? "✅ Payment confirmed · ticket issued" : "Waiting for payment") + '</div>';
       } else if (m.type === "hashpay") {
         const pb = m.provider === "paybuddy", pend = m.hpState === "pending" && Date.now() - (m.pendingAt || 0) < 150000, paid = m.hpState === "paid";
         el.classList.add("card-msg", "paycard");

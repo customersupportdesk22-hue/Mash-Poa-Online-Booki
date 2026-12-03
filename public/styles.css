@@ -405,3 +405,31 @@ body:has(.sheet-back){overflow:hidden}
 
 #toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);max-width:88%;background:#1f2937;color:#fff;padding:11px 16px;border-radius:12px;font-size:13px;line-height:1.4;box-shadow:0 8px 24px #0004;opacity:0;pointer-events:none;transition:opacity .2s;z-index:200;text-align:center}
 #toast.on{opacity:1}
+
+/* compact booking card (same layout as ENA Coach) and card widths */
+.m.card-msg.bookcard{padding:0;overflow:hidden;width:min(94%,330px);max-width:330px;border:1px solid #d9dce4;border-radius:14px}
+.bookcard .bk-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#e3221c;color:#fff;padding:11px 12px;font-weight:800;font-size:12px;letter-spacing:.3px}
+.bookcard .bk-bar em{font-style:normal;background:#fff;color:#c2410c;border-radius:999px;padding:3px 9px;font-size:10px;font-weight:800;white-space:nowrap}
+.bookcard .bk-bar em.ok{color:#15803d}
+.bookcard .bk-in{padding:12px}
+.bookcard .bk-ref{font-size:10px;font-weight:700;color:#7b8191;margin-bottom:6px}
+.bookcard .bk-rt{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:15px;text-transform:uppercase;color:#131a2a;margin-bottom:10px}
+.bookcard .bk-rt i{color:#e3221c;font-style:normal}
+.bookcard .bk-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;margin-bottom:10px}
+.bookcard .bk-grid small{display:block;font-size:10px;text-transform:uppercase;color:#7b8191;font-weight:600}
+.bookcard .bk-grid b{font-size:12.5px;color:#131a2a}
+.bookcard .bk-pt{font-size:10px;font-weight:800;color:#131a2a;border-top:1px dashed #cdd2dd;padding-top:8px;margin-bottom:4px;letter-spacing:.3px}
+.bookcard .bk-p{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;padding:3px 0}
+.bookcard .bk-p span{color:#4b5563}
+.bookcard .bk-tot{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #eef0f4;margin-top:6px;padding-top:8px}
+.bookcard .bk-tot span{font-weight:800;font-size:12px}
+.bookcard .bk-tot strong{font-size:17px;color:#e3221c}
+.bookcard .bk-qr{margin-top:10px}
+.bookcard .bk-qrbox{padding:8px}
+.bookcard .bk-qrcap{font-size:10.5px}
+.bookcard .bk-st{margin:0 12px 12px;padding:9px;text-align:center;border-radius:8px;font-weight:700;font-size:12.5px}
+.bookcard .bk-st.wait{background:#fff6ed;border:1px solid #fed7aa;color:#b45309}
+.bookcard .bk-st.ok{background:#effaf2;border:1px solid #86d6a0;color:#15803d}
+.bookcard .mm{padding:0 12px 8px}
+.m.paycard{width:min(94%,320px);max-width:320px}
+.paycard .hp-amt{font-size:23px}
