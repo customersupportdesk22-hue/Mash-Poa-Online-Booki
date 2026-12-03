@@ -131,8 +131,13 @@ async function viewHome() {
   const toGroups = () => {
     const f = exact(places, fromEl.value);
     const direct = f ? destsFor(f) : [];
-    const rest = places.filter(p => p !== f && !direct.includes(p));
-    return f && direct.length ? [{ title: "Routes from " + f, items: byPopular(direct) }, { title: "More destinations", items: rest }] : [{ title: "Destinations", items: byPopular(places.filter(p => p !== f)) }];
+    const routeTowns = [...new Set(rs.flatMap(r => [r.origin, r.destination]))].filter(p => p !== f && !direct.includes(p));
+    const rest = dtowns.filter(p => p !== f && !direct.includes(p) && !routeTowns.includes(p)).sort();
+    const groups = [];
+    if (direct.length) groups.push({ title: "Routes from " + f, items: byPopular(direct) });
+    groups.push({ title: direct.length ? "Other routes" : "Our routes", items: byPopular(routeTowns) });
+    groups.push({ title: "More destinations", items: rest });
+    return groups;
   };
   combo(toEl, $("#to-list"), toGroups, null, h => { const f = exact(places, fromEl.value); return f && !served(f, h) ? "Chat to book" : ""; });
   fromEl.value = saved.from || ""; toEl.value = saved.to || "";

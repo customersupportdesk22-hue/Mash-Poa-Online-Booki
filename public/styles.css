@@ -385,3 +385,23 @@ body:has(.sheet-back){overflow:hidden}
 .sugg .cn small{font-size:12px;color:var(--muted);font-weight:500}
 .sugg li .tag{margin-left:auto;float:none}
 .sugg{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+
+/* HashBack / PayBuddy payment card (same layout as ENA Coach) */
+.m.paycard{padding:0;overflow:hidden;border:1.5px solid #16803c!important;border-radius:14px;background:#fff;color:var(--ink)}
+.paycard .hp-bar{background:#087c45;color:#fff;padding:12px 14px;font-weight:800;font-size:12px;letter-spacing:.35px}
+.paycard .hp-body{padding:14px}
+.paycard .hp-ref{font-size:10px;font-weight:700;color:#6b7280;margin-bottom:4px}
+.paycard .hp-trip{font-size:13px;font-weight:600;color:#374151;margin-bottom:8px}
+.paycard .hp-amt{font-size:25px;font-weight:800;color:#123b2b;margin-bottom:12px}
+.paycard .hp-pay{width:100%;margin-top:12px;padding:11px 12px;border:0;border-radius:28px;background:#087c45;color:#fff;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer}
+.paycard .hp-pay:disabled{opacity:.7}
+.paycard .mp-badge{display:inline-flex;background:#fff;color:#43b02a;border-radius:6px;padding:3px 7px;font:900 12px Arial,sans-serif;letter-spacing:.3px;white-space:nowrap;flex:none}
+.paycard .mp-txt{text-align:left;line-height:1.25}
+@keyframes hp-pulse{0%{box-shadow:0 0 0 0 rgba(8,124,69,.65);transform:scale(1)}70%{box-shadow:0 0 0 14px rgba(8,124,69,0);transform:scale(1.04)}100%{box-shadow:0 0 0 0 rgba(8,124,69,0);transform:scale(1)}}
+.paycard .hp-pay.go{animation:hp-pulse 1.8s infinite}
+.paycard .hp-secure{margin-top:10px;font-size:11px;line-height:1.45;color:#64748b}
+.paycard .hp-sms{margin-top:12px;padding:10px 12px;border:1px solid #93c5fd;border-left:5px solid #1685D5;border-radius:9px;background:#eff6ff;color:#334155;font-size:12px;line-height:1.5}
+.paycard .hp-sms strong{display:block;margin-bottom:4px;color:#1685D5;font-size:12px;letter-spacing:.3px}
+
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);max-width:88%;background:#1f2937;color:#fff;padding:11px 16px;border-radius:12px;font-size:13px;line-height:1.4;box-shadow:0 8px 24px #0004;opacity:0;pointer-events:none;transition:opacity .2s;z-index:200;text-align:center}
+#toast.on{opacity:1}
