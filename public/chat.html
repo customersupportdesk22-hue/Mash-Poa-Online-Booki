@@ -100,19 +100,8 @@
       $("sumbar").onclick = () => setSum(true);
     }
     if (legs.length) {
-      const total = legs.reduce((n, l) => n + Number(l.amount || 0), 0), s = $("summary");
-      s.hidden = false;
-      s.innerHTML =
-        '<div class="sumfull" id="sumfull">' +
-          '<div class="sum-top">' + logo + '<span class="pill">Booking received</span></div>' +
-          legs.map((l, i) => '<div class="sum-line"><b>' + (legs.length > 1 ? (i ? "Return" : "Outbound") + " · " : "") + esc(l.from) + " → " + esc(l.to) + '</b><span>' + esc(l.date) + " · " + esc(l.time) + " · Seat " + esc((l.seats || []).join(", ")) + '</span><small>Ref ' + esc(l.ref) + " · " + ksh(l.amount) + '</small>' + (l.boarding ? '<small>Boarding: ' + esc(l.boarding) + " · Dropping: " + esc(l.dropoff) + '</small>' : "") + '</div>').join("") +
-          '<div class="sum-total"><span>Total to pay</span><b>' + ksh(total) + '</b></div>' +
-          '<p class="hint">An agent will send official payment details here. We never ask for your M-PESA PIN.</p>' +
-          '<button type="button" class="sumhide" id="sumhide">Hide details ⌃</button>' +
-        '</div>' +
-        '<button type="button" class="sumbar" id="sumbar" hidden><span>' + logo + '</span><span class="sumtxt"><b>Booking received · ' + ksh(total) + '</b><small>' + legs.map(l => esc(l.from) + " → " + esc(l.to)).join(" · ") + '</small></span><i>⌄</i></button>';
-      $("sumhide").onclick = () => setSum(false);
-      $("sumbar").onclick = () => setSum(true);
+      // The booking card in the chat shows these details, so no second summary panel is drawn here.
+      $("summary").hidden = true;
       $("name").value = saved.name || "";
       $("phone").value = saved.phone || "";
     }

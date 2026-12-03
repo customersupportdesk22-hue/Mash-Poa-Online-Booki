@@ -98,27 +98,39 @@ async function viewHome() {
   const served = (f, t) => !!f && !!t && f !== t && (rs.some(r => r.origin === f && r.destination === t) || (dtowns.includes(f) && dtowns.includes(t)));
   const titleCase = v => String(v).trim().replace(/\s+/g, " ").replace(/\b\w/g, c => c.toUpperCase());
   const resolve = v => exact(places, v);
-  // Type-ahead: nothing is listed until at least 3 letters are typed.
-  const combo = (input, listEl, getList, onPick, badge) => {
+  // Dropdown: opens on tap with our routes first, then the full destination list; typing filters it.
+  const dcoast = new Set(((cfg && cfg.destinations && cfg.destinations.coast) || []).map(x => x.toLowerCase()));
+  const region = t => t === "Nairobi" ? "Kenya · Capital" : ["Kampala", "Mbale"].includes(t) ? "Uganda" : dcoast.has(t.toLowerCase()) ? "Kenya · Coast" : "Kenya";
+  const combo = (input, listEl, getGroups, onPick, badge) => {
     const hide = () => { listEl.hidden = true; input.setAttribute("aria-expanded", "false"); };
     const pick = v => { input.value = v; hide(); onPick && onPick(v); };
+    const flat = () => getGroups("").flatMap(g => g.items);
     const show = () => {
       const q = input.value.trim().toLowerCase();
-      if (q.length < 3) { listEl.innerHTML = `<li class="hint-li">Type at least 3 letters to search</li>`; listEl.hidden = !document.activeElement || document.activeElement !== input; return; }
-      const all = getList();
-      const hits = all.filter(x => x.toLowerCase().includes(q)).sort((a, b) => (b.toLowerCase().startsWith(q) - a.toLowerCase().startsWith(q)) || all.indexOf(a) - all.indexOf(b)).slice(0, 8);
-      listEl.innerHTML = hits.length ? hits.map(h => `<li role="option" data-v="${esc(h)}">${esc(h)}${badge && badge(h) ? `<span class="tag">${esc(badge(h))}</span>` : ""}</li>`).join("") : `<li class="hint-li">No matching place. Check the spelling.</li>`;
-      listEl.hidden = false; input.setAttribute("aria-expanded", "true");
+      const groups = getGroups(q).map(g => ({ title: g.title, items: g.items.filter(x => !q || x.toLowerCase().includes(q)).sort((a, b) => (!q ? 0 : (b.toLowerCase().startsWith(q) - a.toLowerCase().startsWith(q)))).slice(0, q ? 40 : 400) })).filter(g => g.items.length);
+      listEl.innerHTML = groups.length ? `<li class="hint-li sel">Select city</li>` + groups.map(g => `<li class="grp">${esc(g.title)}</li>` + g.items.map(h => `<li role="option" data-v="${esc(h)}"><span class="ci">${ico.pin("#e3221c")}</span><span class="cn"><b>${esc(h)}</b><small>${esc(region(h))}</small></span>${badge && badge(h) ? `<span class="tag">${esc(badge(h))}</span>` : ""}</li>`).join("")).join("") : `<li class="hint-li">No matching place. Check the spelling.</li>`;
+      listEl.hidden = false; input.setAttribute("aria-expanded", "true"); listEl.scrollTop = 0;
     };
     input.addEventListener("input", show);
     input.addEventListener("focus", show);
-    input.addEventListener("blur", () => setTimeout(() => { hide(); const m = exact(getList(), input.value); if (m) input.value = m; }, 150));
+    input.addEventListener("click", () => { if (listEl.hidden) show(); });
+    input.addEventListener("blur", () => setTimeout(() => { hide(); const m = exact(flat(), input.value); if (m) input.value = m; }, 150));
     input.addEventListener("keydown", e => { if (e.key === "Enter" && !listEl.hidden) { const f = listEl.querySelector("[data-v]"); if (f) { e.preventDefault(); pick(f.dataset.v); } } });
     listEl.addEventListener("pointerdown", e => { const li = e.target.closest("[data-v]"); if (li) { e.preventDefault(); pick(li.dataset.v); } });
   };
-  combo(fromEl, $("#from-list"), () => places);
-  const toList = () => { const f = exact(places, fromEl.value); return places.filter(p => p !== f).sort((a, b) => (served(f, b) - served(f, a)) || a.localeCompare(b)); };
-  combo(toEl, $("#to-list"), toList, null, h => { const f = exact(places, fromEl.value); return f && !served(f, h) ? "Chat to book" : ""; });
+  const POPULAR = ["Nairobi", "Mombasa", "Malindi", "Kisumu", "Nakuru", "Kampala"];
+  const byPopular = list => [...list].sort((a, b) => ((POPULAR.indexOf(a) + 1 || 99) - (POPULAR.indexOf(b) + 1 || 99)) || a.localeCompare(b));
+  combo(fromEl, $("#from-list"), () => {
+    const ours = byPopular(origins), rest = dtowns.filter(t => !origins.includes(t)).sort();
+    return [{ title: "Our routes", items: ours }, { title: "More destinations", items: rest }];
+  });
+  const toGroups = () => {
+    const f = exact(places, fromEl.value);
+    const direct = f ? destsFor(f) : [];
+    const rest = places.filter(p => p !== f && !direct.includes(p));
+    return f && direct.length ? [{ title: "Routes from " + f, items: byPopular(direct) }, { title: "More destinations", items: rest }] : [{ title: "Destinations", items: byPopular(places.filter(p => p !== f)) }];
+  };
+  combo(toEl, $("#to-list"), toGroups, null, h => { const f = exact(places, fromEl.value); return f && !served(f, h) ? "Chat to book" : ""; });
   fromEl.value = saved.from || ""; toEl.value = saved.to || "";
   $("#swap").onclick = () => {
     const a = fromEl.value; fromEl.value = toEl.value; toEl.value = a;
@@ -233,7 +245,7 @@ function seatsCost(trip, seats) { const f = trip.tiers || { normal: trip.fare_ke
 function openSeats(trip, keep, need) {
   need = need || 0;
   const sel = new Set(keep || []);
-  const cap = trip.capacity, rows = Math.ceil(cap / 4);
+  const cap = trip.capacity;
   const logo = logoImg(26);
   const el = openSheet(`
     <div class="sheet-head">${logo}<div><h3>${esc(trip.route.origin)} → ${esc(trip.route.destination)}</h3><small>${esc(longDate(trip.date))} · ${esc(trip.time)}${trip.arrival ? " → " + esc(trip.arrival) : ""}</small><small class="ok">${trip.availableSeats} seats remaining</small></div><button class="x" aria-label="Close">×</button></div>
@@ -242,13 +254,20 @@ function openSeats(trip, keep, need) {
       <p class="hint" style="text-align:center;margin-top:12px">${(() => { const f = trip.tiers || { normal: trip.fare_kes }; return `Normal ${ksh(f.normal)}${f.business ? ` · Business ${ksh(f.business)} · VIP ${ksh(f.vip)}` : ""}`; })()} · ${need ? `choose exactly ${need} seat${need > 1 ? "s" : ""} to match your outbound trip` : "choose up to 8 seats"}</p></div>
     <div class="sheet-foot"><div><small id="cnt"></small><b id="tot"></b></div><button class="btn" id="go">Continue</button></div>`);
   $(".x", el).onclick = closeSheet;
+  // Full coach layout: 3 short rows at the front, then rows of 4 with an aisle, then a back bench of 5.
+  const total = Math.max(42, trip.layoutSeats || cap);
+  const layout = [];
+  for (let k = 1; k <= 3; k++) layout.push([3 * k, null, "aisle", 3 * k - 1, 3 * k - 2]);
+  for (let a = 10; a + 3 <= 37; a += 4) layout.push([a + 3, a + 2, "aisle", a + 1, a]);
+  for (let a = 43; a <= total; a += 4) layout.push([a + 3 <= total ? a + 3 : null, a + 2 <= total ? a + 2 : null, "aisle", a + 1 <= total ? a + 1 : null, a <= total ? a : null]);
+  layout.push([42, 41, 40, 39, 38]);
   const draw = () => {
     let h = "";
-    for (let r = 0; r < rows; r++) {
+    for (const row of layout) {
       h += '<div class="srow">';
-      for (let k = 0; k < 4; k++) {
-        const n = r * 4 + k + 1; if (k === 2) h += '<span class="aisle"></span>';
-        if (n > cap) { h += '<span class="seat ghost"></span>'; continue; }
+      for (const n of row) {
+        if (n === "aisle") { h += '<span class="aisle"></span>'; continue; }
+        if (n === null) { h += '<span class="seat ghost"></span>'; continue; }
         const s = String(n), taken = trip.takenSeats.includes(s);
         h += `<button type="button" class="seat ${taken ? "taken" : sel.has(s) ? "mine" : tierOf(s) !== "normal" ? tierOf(s) : ""}" data-s="${s}" ${taken ? "disabled" : ""}>${s}</button>`;
       }
