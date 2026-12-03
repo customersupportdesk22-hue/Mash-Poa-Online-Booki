@@ -209,7 +209,10 @@
           '<div class="hp-secure">Payments are processed securely by ' + (pb ? "PayBuddy" : "HashBack") + '. Check your M-Pesa balance first, and never share your PIN with anyone.</div>' +
           '<div class="hp-sms"><strong>BOOKING TICKET SENT BY SMS</strong><span class="hp-smstx">' + sms + '</span></div></div>';
       } else if (m.type === "status") {
-        body = '<span class="mt">' + esc(m.text || "") + '</span>';
+        const k = m.statusKind, sty = k === "pending" ? "background:#EFF6FF;border:1px solid #93C5FD;border-left:5px solid #087CF0;color:#1E3A8A;"
+          : k === "insufficient" ? "background:#FFF7ED;border:1px solid #FDBA74;border-left:5px solid #D97706;color:#9A3412;"
+          : (k === "wrong-pin" || k === "failed" || k === "cancelled" || m.error) ? "background:#FEF2F2;border:1px solid #FCA5A5;border-left:5px solid #DC2626;color:#7F1D1D;" : "";
+        body = '<span class="mt"' + (sty ? ' style="display:block;padding:8px 10px;border-radius:8px;font-weight:600;' + sty + '"' : "") + '>' + esc(m.text || "") + '</span>';
       } else {
         body = '<span class="mt">' + esc(m.text || "") + '</span>';
       }
