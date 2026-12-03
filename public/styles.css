@@ -110,8 +110,6 @@ h1,h2,h3,p{margin-top:0}
 .empty{background:#fff;border-radius:14px;padding:34px 18px;text-align:center;color:var(--muted)}
 .empty b{display:block;color:var(--ink);font-size:17px;margin-bottom:6px}
 @media(max-width:640px){
- .bus{grid-template-columns:1fr auto;grid-template-areas:"a c" "b b"}
- .bus .l{grid-area:a}.bus .price{grid-area:c}.bus .mid{grid-area:b;display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;text-align:left}
 }
 
 /* sheets */
@@ -350,3 +348,22 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
 
 .pay-notice{margin-top:10px;padding:12px;border:1px solid #86d6a0;border-left:4px solid #16803c;border-radius:10px;background:#effaf2;color:#244b35;font-size:13px;line-height:1.55;text-align:left}
 .ipaid{margin-top:10px}
+
+/* bus cards: arrival column, amenities, price tiers */
+.bus{grid-template-columns:auto 1fr auto;grid-template-areas:none}
+.bus .l,.bus .mid,.bus .t.r,.bus .meta,.bus .price{grid-area:auto}
+.bus .meta{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bus .am{display:inline-flex;align-items:center;font-size:12px;color:var(--muted);background:#f1f3f7;border-radius:999px;padding:5px 11px}
+.bus .am::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--green);margin-right:6px}
+.bus .price{grid-column:1/-1;display:flex;justify-content:space-between;align-items:flex-end;gap:10px;border-top:1px solid #eef0f4;padding-top:12px;text-align:right}
+.bus .price .tiers{text-align:right;display:grid;gap:2px}
+.bus .price .btn{margin-top:0}
+.seat.business{box-shadow:inset 0 -4px 0 #6366f1}
+.seat.vip{box-shadow:inset 0 -4px 0 #f5b800}
+.legend i.bz{border:2px solid #6366f1}.legend i.vp{border:2px solid #f5b800}
+
+/* seat and boarding sheets open as a full page */
+.sheet{height:94dvh;max-height:94dvh}
+.sheet-body{overscroll-behavior:contain}
+body:has(.sheet-back){overflow:hidden}
+@media(min-width:700px){.sheet{height:88dvh;max-height:88dvh;border-radius:22px}.sheet-back{align-items:center}}

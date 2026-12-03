@@ -195,12 +195,13 @@ async function viewResults() {
     }
     $("#count").textContent = `${trips.length} bus${trips.length === 1 ? "" : "es"} available`;
     if (!trips.length) { list.innerHTML = noteHtml + `<div class="empty"><b>No buses for this date</b>Try another day from the date bar, or <a href="/chat.html" style="color:var(--red);font-weight:700">chat with support</a>.</div>`; return; }
-    list.innerHTML = noteHtml + trips.map(t => `<article class="bus">
-    <div class="l t">${esc(t.time)}<small>${esc(longDate(t.date))} · ${esc(t.route.origin)}</small>${t.availableSeats ? `<span class="seats-left">${t.availableSeats} seat${t.availableSeats === 1 ? "" : "s"} left</span>` : `<span class="seats-left">Sold out</span>`}</div>
+    list.innerHTML = noteHtml + trips.map(t => { const f = t.tiers || { normal: t.fare_kes }; const am = (t.amenities || []).map(x => `<span class="am">${esc(x)}</span>`).join(""); return `<article class="bus">
+    <div class="l t">${esc(t.time)}<small>${esc(longDate(t.date))} · ${esc(t.route.origin)}</small></div>
     <div class="mid"><b>Route: ${esc(t.route.origin)} – ${esc(t.route.destination)}</b><i></i>${esc(t.duration || "")}</div>
-    ${t.arrival ? `<div class="t r" style="text-align:right;display:none">${esc(t.arrival)}</div>` : ""}
-    <div class="price"><div>Normal<b>${ksh(t.fare_kes)}</b></div><button class="btn sm" data-id="${esc(t._id)}" ${t.availableSeats ? "" : "disabled"}>Select seats</button></div>
-  </article>`).join("");
+    <div class="t r" style="text-align:right">${esc(t.arrival || "")}<small>${esc(longDate(arrDate(t)))} · ${esc(t.route.destination)}</small></div>
+    <div class="meta">${t.availableSeats ? `<span class="seats-left">${t.availableSeats} seat${t.availableSeats === 1 ? "" : "s"} left</span>` : `<span class="seats-left">Sold out</span>`}${am}</div>
+    <div class="price"><div class="tiers"><div>Normal<b>${ksh(f.normal)}</b></div>${f.business ? `<div>Business<b>${ksh(f.business)}</b></div>` : ""}${f.vip ? `<div>VIP<b>${ksh(f.vip)}</b></div>` : ""}</div><button class="btn sm" data-id="${esc(t._id)}" ${t.availableSeats ? "" : "disabled"}>Select seats</button></div>
+  </article>`; }).join("");
     $$("[data-id]", list).forEach(b => b.onclick = () => openSeats(trips.find(t => t._id === b.dataset.id), null, isRet ? out0.seats.length : 0));
   };
   // show something instantly: last result if we have one, otherwise placeholders
@@ -226,6 +227,9 @@ function openSheet(html) {
   document.body.appendChild(sheet);
   return sheet.firstElementChild;
 }
+function arrDate(t) { return t.arrival && mins(t.arrival) < mins(t.time) ? addDays(t.date, 1) : t.date; }
+function tierOf(n) { n = Number(n); return n >= 1 && n <= 4 ? "vip" : n >= 5 && n <= 12 ? "business" : "normal"; }
+function seatsCost(trip, seats) { const f = trip.tiers || { normal: trip.fare_kes }; return seats.reduce((x, s) => x + (f[tierOf(s)] || f.normal), 0); }
 function openSeats(trip, keep, need) {
   need = need || 0;
   const sel = new Set(keep || []);
@@ -234,8 +238,8 @@ function openSeats(trip, keep, need) {
   const el = openSheet(`
     <div class="sheet-head">${logo}<div><h3>${esc(trip.route.origin)} → ${esc(trip.route.destination)}</h3><small>${esc(longDate(trip.date))} · ${esc(trip.time)}${trip.arrival ? " → " + esc(trip.arrival) : ""}</small><small class="ok">${trip.availableSeats} seats remaining</small></div><button class="x" aria-label="Close">×</button></div>
     <div class="sheet-body"><div class="bus-map"><div class="wheel"></div><div id="grid"></div></div>
-      <div class="legend"><span><i></i>Available</span><span><i class="m"></i>Your seat</span><span><i class="t"></i>Occupied</span></div>
-      <p class="hint" style="text-align:center;margin-top:12px">Fare ${ksh(trip.fare_kes)} per seat · ${need ? `choose exactly ${need} seat${need > 1 ? "s" : ""} to match your outbound trip` : "choose up to 8 seats"}</p></div>
+      <div class="legend"><span><i></i>Available</span><span><i class="m"></i>Your seat</span><span><i class="t"></i>Occupied</span><span><i class="bz"></i>Business</span><span><i class="vp"></i>VIP</span></div>
+      <p class="hint" style="text-align:center;margin-top:12px">${(() => { const f = trip.tiers || { normal: trip.fare_kes }; return `Normal ${ksh(f.normal)}${f.business ? ` · Business ${ksh(f.business)} · VIP ${ksh(f.vip)}` : ""}`; })()} · ${need ? `choose exactly ${need} seat${need > 1 ? "s" : ""} to match your outbound trip` : "choose up to 8 seats"}</p></div>
     <div class="sheet-foot"><div><small id="cnt"></small><b id="tot"></b></div><button class="btn" id="go">Continue</button></div>`);
   $(".x", el).onclick = closeSheet;
   const draw = () => {
@@ -246,13 +250,13 @@ function openSeats(trip, keep, need) {
         const n = r * 4 + k + 1; if (k === 2) h += '<span class="aisle"></span>';
         if (n > cap) { h += '<span class="seat ghost"></span>'; continue; }
         const s = String(n), taken = trip.takenSeats.includes(s);
-        h += `<button type="button" class="seat ${taken ? "taken" : sel.has(s) ? "mine" : ""}" data-s="${s}" ${taken ? "disabled" : ""}>${s}</button>`;
+        h += `<button type="button" class="seat ${taken ? "taken" : sel.has(s) ? "mine" : tierOf(s) !== "normal" ? tierOf(s) : ""}" data-s="${s}" ${taken ? "disabled" : ""}>${s}</button>`;
       }
       h += "</div>";
     }
     $("#grid", el).innerHTML = h;
     $("#cnt", el).textContent = `${sel.size} seat(s) selected`;
-    $("#tot", el).textContent = ksh(trip.fare_kes * sel.size);
+    $("#tot", el).textContent = ksh(seatsCost(trip, [...sel]));
     const go = $("#go", el); go.disabled = need ? sel.size !== need : !sel.size; go.textContent = need && sel.size !== need ? `Select ${need} seat${need > 1 ? "s" : ""} (${sel.size}/${need})` : sel.size ? `Continue with ${sel.size} seat${sel.size > 1 ? "s" : ""}` : "Select seats to continue";
     $$("[data-s]", el).forEach(b => b.onclick = () => { const s = b.dataset.s; if (sel.has(s)) sel.delete(s); else if (sel.size < (need || 8)) sel.add(s); draw(); });
   };
@@ -266,14 +270,17 @@ function openPoints(trip, seats, need) {
     <div class="sheet-head"><button class="x" id="bk" style="margin:0" aria-label="Back">←</button><div><h3>Boarding &amp; drop-off</h3><small>${seats.length} seat${seats.length > 1 ? "s" : ""} · ${esc(seats.join(", "))}</small></div><button class="x" aria-label="Close">×</button></div>
     <div class="sheet-body">
       <div class="pt-title"><b>1</b>Boarding point</div>
-      <button class="pt" data-k="b" data-v="${esc(o)} Office"><span class="dot"></span><div><b>${esc(o.toUpperCase())} OFFICE</b><small>Mash Poa office, ${esc(o)}</small></div><span class="tm">${esc(trip.time)}</span></button>
-      <button class="pt" data-k="b" data-v="${esc(o)} Stage"><span class="dot"></span><div><b>${esc(o.toUpperCase())} STAGE</b><small>Mash Poa stage, ${esc(o)}</small></div><span class="tm">${esc(trip.time)}</span></button>
+      <div id="bp"></div>
       <div class="pt-title"><b class="r">2</b>Drop-off point</div>
-      <button class="pt" data-k="d" data-v="${esc(d)} Office"><span class="dot"></span><div><b>${esc(d.toUpperCase())} OFFICE</b><small>Mash Poa office, ${esc(d)}</small></div>${trip.arrival ? `<span class="tm" style="color:var(--red)">≈ ${esc(trip.arrival)}</span>` : ""}</button>
-      <button class="pt" data-k="d" data-v="${esc(d)} Stage"><span class="dot"></span><div><b>${esc(d.toUpperCase())} STAGE</b><small>Mash Poa stage, ${esc(d)}</small></div>${trip.arrival ? `<span class="tm" style="color:var(--red)">≈ ${esc(trip.arrival)}</span>` : ""}</button>
+      <div id="dp"></div>
       <div class="note">Please arrive at your pickup point at least 30 minutes before departure.</div>
     </div>
-    <div class="sheet-foot"><div><small>Total (${seats.length} seat${seats.length > 1 ? "s" : ""})</small><b>${ksh(trip.fare_kes * seats.length)}</b></div><button class="btn" id="cont" disabled>Select both points</button></div>`);
+    <div class="sheet-foot"><div><small>Total (${seats.length} seat${seats.length > 1 ? "s" : ""})</small><b>${ksh(seatsCost(trip, seats))}</b></div><button class="btn" id="cont" disabled>Select both points</button></div>`);
+  const ptBtn = (k, name, tm, red) => `<button class="pt" data-k="${k}" data-v="${esc(name)}"><span class="dot"></span><div><b>${esc(name.toUpperCase())}</b><small>${esc(name.toUpperCase())}</small></div>${tm ? `<span class="tm"${red ? ' style="color:var(--red)"' : ""}>${red ? "≈ " : ""}${esc(tm)}</span>` : ""}</button>`;
+  const bps = trip.boardPoints && trip.boardPoints.length ? trip.boardPoints : [o + " Office", o + " Stage"];
+  const dps = trip.dropPoints && trip.dropPoints.length ? trip.dropPoints : [d + " Office", d + " Stage"];
+  $("#bp", el).innerHTML = bps.map(n => ptBtn("b", n, trip.time, false)).join("");
+  $("#dp", el).innerHTML = dps.map(n => ptBtn("d", n, trip.arrival, true)).join("");
   $$(".x", el).forEach(x => { if (x.id !== "bk") x.onclick = closeSheet; });
   $("#bk", el).onclick = () => openSeats(trip, seats, need);
   $$(".pt", el).forEach(b => b.onclick = () => {
@@ -282,7 +289,7 @@ function openPoints(trip, seats, need) {
     const c = $("#cont", el); c.disabled = !(boarding && drop); c.textContent = boarding && drop ? "Continue" : "Select both points";
   });
   $("#cont", el).onclick = () => {
-    const leg = { trip: { _id: trip._id, routeId: trip.route._id, origin: o, destination: d, date: trip.date, time: trip.time, arrival: trip.arrival || "", fare: trip.fare_kes }, seats, boarding, drop };
+    const leg = { trip: { _id: trip._id, routeId: trip.route._id, origin: o, destination: d, date: trip.date, time: trip.time, arrival: trip.arrival || "", fare: trip.fare_kes, tiers: trip.tiers }, seats, boarding, drop };
     const q = new URLSearchParams(location.search);
     if (q.get("return") && q.get("leg") !== "return") {
       store.set("mp_out", leg);
@@ -311,12 +318,13 @@ function viewCheckout() {
   let open = Math.max(0, pax.findIndex(p => !p.done));
   let step = store.get("mp_step") || "details";
   const R = T.ret || null;
-  const total = T.trip.fare * T.seats.length + (R ? R.trip.fare * R.seats.length : 0);
+  const legCost = L => seatsCost({ tiers: L.trip.tiers, fare_kes: L.trip.fare }, L.seats);
+  const total = legCost(T) + (R ? legCost(R) : 0);
   const legBox = (tag, L, full) => `<div class="sum-trip"><span class="tag">${tag}</span>
       <div class="sum-row"><b>${esc(L.trip.origin)} → ${esc(L.trip.destination)}</b><span>${esc(longDate(L.trip.date))}</span></div>
       <div class="sum-row"><span>${esc(L.trip.time)}${L.trip.arrival ? " → " + esc(L.trip.arrival) : ""}</span></div>
       ${full ? `<div class="sum-row"><span>Boarding</span><b>${esc(L.boarding.toUpperCase())}</b></div><div class="sum-row"><span>Drop-off</span><b>${esc(L.drop.toUpperCase())}</b></div><div class="sum-row"><span>Seats</span><b>${esc(L.seats.join(", "))}</b></div>` : ""}
-      <div class="sum-row"><span>Standard seat × ${L.seats.length}</span><b>${ksh(L.trip.fare * L.seats.length)}</b></div></div>`;
+      <div class="sum-row"><span>Seat${L.seats.length > 1 ? "s" : ""} × ${L.seats.length}</span><b>${ksh(legCost(L))}</b></div></div>`;
   const save = () => store.set("mp_pax", pax);
   const summary = full => `<div class="card"><h3>${full ? "Booking summary" : "Fare summary"}</h3>
     ${legBox(R ? "OUTBOUND" : "TRIP", T, full)}${R ? legBox("RETURN", R, full) : ""}
