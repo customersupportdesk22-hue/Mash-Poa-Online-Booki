@@ -171,8 +171,8 @@ app.put("/api/admin/settings",admin,async(req,res)=>{
  const doc={_id:"global",type,number:clip(p.number,40),account:clip(p.account,60),accountName:clip(p.accountName,80)||"Mash Poa",paymentMode,override:Math.max(0,Number(p.override)||0),hashpayActive:hpKey(p.hashpayActive),showAccountName:p.showAccountName!==false&&p.showAccountName!=="false",showPaymentNotice:p.showPaymentNotice!==false&&p.showPaymentNotice!=="false",updatedAt:Date.now()};
  await save("settings",doc); res.json({ok:true,settings:safePayment(doc)});
 });
-app.get("/api/admin/ai-settings",admin,async(_req,res)=>{const d=await one("settings",{_id:"ai"})||aiConfig;res.json({enabled:!!d.enabled,model:d.model||aiConfig.model,notes:d.notes||"",hasKey:!!process.env.GEMINI_API_KEY});});
-app.put("/api/admin/ai-settings",admin,async(req,res)=>{const p=req.body||{};aiConfig={enabled:!!p.enabled,model:clip(p.model,80)||"gemini-2.5-flash",notes:clip(p.notes,3000)};await save("settings",{_id:"ai",...aiConfig});res.json({ok:true,hasKey:!!process.env.GEMINI_API_KEY});});
+app.get("/api/admin/ai-settings",admin,async(_req,res)=>{const d=await one("settings",{_id:"ai"})||aiConfig;res.json({pauseMinutes:Number(d.pauseMinutes)||10,lastError:aiState.lastError,lastErrorAt:aiState.lastErrorAt,enabled:!!d.enabled,model:d.model||aiConfig.model,notes:d.notes||"",hasKey:!!process.env.GEMINI_API_KEY});});
+app.put("/api/admin/ai-settings",admin,async(req,res)=>{const p=req.body||{};aiConfig={enabled:!!p.enabled,model:clip(p.model,80)||"gemini-2.5-flash",notes:clip(p.notes,3000),pauseMinutes:Math.max(1,Math.min(240,Math.round(Number(p.pauseMinutes))||10))};await save("settings",{_id:"ai",...aiConfig});res.json({ok:true,hasKey:!!process.env.GEMINI_API_KEY});});
 app.get("/api/admin/routes",admin,async(_req,res)=>res.json(await all("routes")));
 app.post("/api/admin/routes",admin,async(req,res)=>{
  const p=req.body||{}; const origin=clip(p.origin,80),destination=clip(p.destination,80),fare=Number(p.fare);
@@ -240,7 +240,7 @@ function publicChat(c){return {payOverride:c.payOverride||"",_id:c._id,name:c.na
 function toMsisdn(phone){const raw=String(phone||"").replace(/[\s\-().]/g,"");const d=raw.replace(/\D/g,"");if(/^0[17]\d{8}$/.test(d))return"254"+d.slice(1);if(/^254[17]\d{8}$/.test(d))return d;return"";}
 function localPhone(phone){const m=toMsisdn(phone);return m?"0"+m.slice(3):"";}
 const firstName=n=>clip(String(n||"").trim().split(/\s+/)[0],40);
-function bookingCard(b){return{ref:b.ref,from:b.from,to:b.to,date:b.date,time:b.time,seats:(b.seats||[]).join(", "),amount:Number(b.amount)||0,status:b.status==="paid"?"paid":"booked",boarding:b.boarding||"",dropoff:b.dropoff||"",phone:localPhone(b.payPhone||b.phone)};}
+function bookingCard(b){return{ref:b.ref,from:b.from,to:b.to,date:b.date,time:b.time,seats:(b.seats||[]).join(", "),amount:Number(b.amount)||0,status:b.status==="paid"?"paid":"booked",boarding:b.boarding||"",dropoff:b.dropoff||"",phone:localPhone(b.payPhone||b.phone),pax:(Array.isArray(b.passengers)?b.passengers:[]).map((p,i)=>({name:String(p&&p.name||""),seat:String((b.seats||[])[i]||"")}))};}
 async function chatTelegram(text){const T=process.env.TELEGRAM_TOKEN,C=process.env.TELEGRAM_CHAT_ID;if(!T||!C)return;try{await fetch("https://api.telegram.org/bot"+T+"/sendMessage",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_id:C,text})});}catch(e){console.error("Telegram alert failed");}}
 function alertStaff(text){console.log("[staff alert]",text);try{io.of("/agent").emit("agent:alert",text);}catch(e){}chatTelegram("⚠️ MASH POA\n"+text);}
 async function bookingByHashpay(q){
@@ -376,9 +376,36 @@ const agents=io.of("/agent");
 agents.use((socket,next)=>socket.handshake.auth?.password&&ADMIN_PASSWORD&&socket.handshake.auth.password===ADMIN_PASSWORD?next():next(new Error("Wrong password")));
 const humanActivity = new Map();
 const ACK=/^(?:(?:ok(?:ay)?|fine|alright|all right|noted|sawa|poa|asante|thanks?|thank you|so much|very much|sana|mno|great|cool|good|nice|got it|i see|received|nimeona|nimeelewa|sasa|ok+|k|👍|🙏|👌|✅)[\s.,!🙏👍👌✅]*)+$/i;
+const aiState={lastError:"",lastErrorAt:0,lastAlertAt:0};const aiCount=new Map();const aiTimers=new Map();
+function aiFail(msg,who){aiState.lastError=String(msg||"");aiState.lastErrorAt=Date.now();console.error("Mash Poa AI error:",msg);
+ if(Date.now()-aiState.lastAlertAt>10*60000){aiState.lastAlertAt=Date.now();alertStaff("⚠️ AI assistant could not reply"+(who?" to "+who:"")+": "+msg+". Please reply from the agent page.");}}
+// Retry temporary Gemini overloads, timeouts and network drops, then fall back to the lighter model.
+async function geminiOnce(system,contents,model){
+ const key=process.env.GEMINI_API_KEY;if(!key)throw new Error("GEMINI_API_KEY is not set");
+ const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),30000);
+ try{const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent",{method:"POST",signal:ctl.signal,headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents,generationConfig:{temperature:0.2,maxOutputTokens:1024}})});
+  const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error("Gemini "+r.status+": "+String(d.error&&d.error.message||"request failed").slice(0,160));
+  const text=((((d.candidates||[])[0]||{}).content||{}).parts||[]).map(p=>p.text||"").join("").trim();if(!text)throw new Error("Gemini returned an empty reply");return text;
+ }catch(e){if(e.name==="AbortError")throw new Error("Gemini timed out");throw e;}finally{clearTimeout(to);}
+}
+async function geminiCall(system,contents){
+ const first=String(aiConfig.model||"gemini-2.5-flash").replace(/^models\//,"");
+ const order=[first,first,"gemini-flash-lite-latest"].filter((m,i)=>!(i===2&&m===first));let lastErr;
+ for(let i=0;i<order.length;i++){
+  try{return await geminiOnce(system,contents,order[i]);}
+  catch(e){lastErr=e;const msg=String(e&&e.message||e);
+   const temporary=/Gemini (429|500|502|503|504)\b|timed out|fetch failed|network|ECONNRESET|ETIMEDOUT|EAI_AGAIN|socket hang up/i.test(msg);
+   if(!temporary||i===order.length-1)throw e;await new Promise(r=>setTimeout(r,Math.min(4000,1500*(2**i))));}
+ }
+ throw lastErr;
+}
+function isPhoneNumber(t){return /^(?:\+?254|0)?[17]\d{8}$/.test(String(t||"").replace(/[\s\-().]/g,""));}
+// wait for the customer to finish typing before the AI answers (a lone phone number is answered almost at once)
+function aiSchedule(c,ms){if(!aiConfig.enabled||dutyOn)return;clearTimeout(aiTimers.get(c._id));aiTimers.set(c._id,setTimeout(()=>{replyWithAI(c).catch(e=>aiFail(e.message,c.name||c.phone));},ms||2500));}
 async function replyWithAI(c) {
  if(!aiConfig.enabled||!process.env.GEMINI_API_KEY||dutyOn)return; // on duty: the AI stays silent, the agent replies
- const last=c.messages[c.messages.length-1]; if(!last||last.from!=="customer")return; if(Date.now()-(humanActivity.get(c._id)||0)<10*60*1000)return;
+ const last=c.messages[c.messages.length-1]; if(!last||last.from!=="customer")return; if(Date.now()-(humanActivity.get(c._id)||0)<(Number(aiConfig.pauseMinutes)||10)*60*1000)return;
+ const nowT=Date.now();const hist=(aiCount.get(c._id)||[]).filter(t=>nowT-t<3600000);aiCount.set(c._id,hist);if(hist.length>=20)return;
  try {
   const hasBooking=!!(c.bookingRef||(c.bookingRefs||[]).length);
   const lastAgent=[...c.messages].reverse().find(m=>m.from==="agent"&&m.text&&!m.deleted&&!m.type);
@@ -422,13 +449,15 @@ If the customer already has a booking, check it before answering and answer thei
   const history=c.messages.filter(m=>!m.deleted&&!m.hidden&&(!m.type||m.type==="status")).slice(-30).map(m=>({role:m.from==="customer"?"user":"model",parts:[{text:clip(m.text,1200)}]})).filter(h=>h.parts[0].text);
   while(history.length&&history[0].role!=="user")history.shift();
   const merged=[];history.forEach(h=>{const l=merged[merged.length-1];if(l&&l.role===h.role)l.parts[0].text+="\n"+h.parts[0].text;else merged.push(h);});
-  const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(aiConfig.model)+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":process.env.GEMINI_API_KEY},body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents:merged,generationConfig:{temperature:0.2,maxOutputTokens:700}})});
-  const data=await response.json(); if(!response.ok)throw new Error(data.error?.message||"AI request failed");
-  let answer=(data.candidates?.[0]?.content?.parts||[]).map(x=>x.text||"").join("").trim();
+  let answer;try{answer=await geminiCall(system,merged);}catch(e){return aiFail(e.message,c.name||c.phone);}
   const wantPay=/\[\[PAY(?::[^\]]*)?\]\]/i.test(answer),handoff=/\[\[(HOLD|HANDOFF)\]\]/i.test(answer);
   answer=answer.replace(/\[\[[^\]]*\]\]/g,"").trim().slice(0,900);
-  if(c.messages[c.messages.length-1].id!==last.id)return; // the customer or an agent wrote meanwhile
+  if(c.messages[c.messages.length-1].id!==last.id||!aiConfig.enabled||dutyOn||Date.now()-(humanActivity.get(c._id)||0)<(Number(aiConfig.pauseMinutes)||10)*60*1000)return; // the customer, an agent or the duty switch changed meanwhile
+  if(effMode==="stk_auto"&&/payment request is now being initiated|STK Push has been initiated|prompt (has been|was) sent|PAYBUDDY/i.test(answer))answer="Please use the HashBack payment card above: confirm your M-Pesa number, then tap Pay. The M-Pesa prompt will be sent to your phone only after you tap Pay. 🙏";
+  if(effMode==="stk"&&/payment request is now being initiated|STK Push has been initiated|prompt (has been|was) sent/i.test(answer))answer="Please use the payment card above: confirm your M-Pesa number, then tap Pay. Our team will then send the M-Pesa prompt to your phone. 🙏";
+  aiState.lastError="";hist.push(Date.now());
   if(answer)push(c,{from:"agent",text:answer,ai:true});
+  if(wantPay&&(effMode==="stk_auto"||effMode==="stk"))syncPayCard(c).catch(()=>{});
   if(wantPay&&effMode==="automatic"){
    const s0=await one("settings",{_id:"global"}),pay=safePayment(s0),open=bks.filter(b=>b.status!=="paid"&&b.status!=="counter");
    const amount=open.reduce((n,b)=>n+Number(b.amount||0),0);
@@ -438,7 +467,7 @@ If the customer already has a booking, check it before answering and answer thei
    humanActivity.set(c._id,Date.now()); // the AI stays quiet while staff take over
    alertStaff("🙋 CUSTOMER NEEDS STAFF: "+(c.name||"Guest")+" ("+c.phone+")"+(c.bookingRef?" · "+c.bookingRef:"")+"\nLast message: "+clip(last.text,200));
   }
- } catch(e){console.error("Mash Poa AI:",e.message);}
+ } catch(e){aiFail(e.message,c.name||c.phone);}
 }
 agents.on("connection",socket=>{
  socket.emit("chats",Array.from(chats.values()).map(publicChat));
@@ -462,7 +491,7 @@ io.on("connection",socket=>{
  socket.on("customer:start",async p=>{const phone=clip(p?.phone,20),name=clip(p?.name,100);if(!phone)return;let c=Array.from(chats.values()).find(x=>x.phone===phone&&x.bookingRef===clip(p?.bookingRef,40));if(!c){c={_id:id(),name:name||"Guest",phone,bookingRef:clip(p?.bookingRef,40),messages:[],unread:0,createdAt:Date.now(),updatedAt:Date.now()};chats.set(c._id,c);await persistChat(c);const fn=firstName(name);if(!c.bookingRef)push(c,{from:"agent",text:"Hello"+(fn?" "+fn:"")+", welcome to Mash Poa. How can we help you today?",welcome:true});c.unread=0;}socket.data.chatId=c._id;socket.join(c._id);socket.emit("chat:ready",{chatId:c._id,messages:c.messages});});
  socket.on("push:vis",v=>{socket.data.vis=!!v;});
  socket.on("push:subscribe",async p=>{try{const cid=socket.data.chatId;const sub=p&&p.sub;if(!pushOn||!cid||!sub||typeof sub.endpoint!=="string"||!/^https:\/\//.test(sub.endpoint)||sub.endpoint.length>700||!sub.keys||!sub.keys.p256dh||!sub.keys.auth)return;await save("pushSubs",{_id:crypto.createHash("sha1").update(sub.endpoint).digest("hex"),chatId:cid,sub:{endpoint:sub.endpoint,keys:{p256dh:String(sub.keys.p256dh),auth:String(sub.keys.auth)}},icon:"/logo.png",createdAt:Date.now()});}catch(e){console.error("push subscribe failed:",e.message);}});
- socket.on("customer:message",p=>{const c=chats.get(clip(p?.chatId,40));const message=clip(p?.text,1500);if(c&&message){push(c,{from:"customer",text:message,cid:clip(p?.cid,40)});replyWithAI(c);}});
+ socket.on("customer:message",p=>{const c=chats.get(clip(p?.chatId,40));const message=clip(p?.text,1500);if(c&&message){push(c,{from:"customer",text:message,cid:clip(p?.cid,40)});aiSchedule(c,isPhoneNumber(message)?300:2500);}});
  socket.on("customer:delete-message",async p=>{const cid=clip(p?.chatId,40);const c=chats.get(cid);if(!c||!socket.rooms.has(cid))return;const m=c.messages.find(x=>x.id===clip(p?.id,40));if(!m||m.from!=="customer"||m.type||m.deleted)return;tombstone(m);await persistChat(c);io.to(c._id).emit("message:deleted",{id:m.id});io.of("/agent").emit("chat:update",publicChat(c));});
  socket.on("customer:seen",async chatId=>{const c=chats.get(clip(chatId,40));if(!c)return;let ch=false;c.messages.forEach(m=>{if(m.from!=="customer"&&m.status!=="seen"){m.status="seen";m.seenAt=Date.now();ch=true;}});if(ch){await persistChat(c);io.of("/agent").emit("chat:update",publicChat(c));}});
  socket.on("customer:booking",async p=>{const c=chats.get(clip(p?.chatId,40));const ref=clip(p?.ref,40);if(!c||!ref||!socket.rooms.has(c._id))return;const b=await one("bookings",{ref});if(!b||b.status==="counter")return;const had=(c.bookingRefs||[]).includes(ref);c.bookingRef=ref;c.bookingRefs=[...new Set([...(c.bookingRefs||[]),ref])];if(had)return;push(c,{from:"customer",type:"booking",booking:bookingCard(b),text:"Booking request "+ref});const em=await getEffectiveMode(c);if(em==="stk_auto"||em==="stk")sendPayCard(c,b,false,cardProvider(em));chatTelegram("💳 BOOKING CHAT - awaiting payment\n"+(c.name||"Guest")+" ("+c.phone+")\nRef: "+ref+"\n"+b.from+" → "+b.to+"\n"+b.date+" "+b.time+"\nSeat: "+(b.seats||[]).join(", ")+"\nAmount: KES "+b.amount);});
@@ -496,7 +525,7 @@ const seeded=(await one("settings",{_id:"seeded"}))||{_id:"seeded",ids:[]};const
 for(const r of (routeData.routes||[]).filter(x=>x.addition)){if(done.has(r._id))continue;if(!haveR.has(r._id)){await save("routes",r);added++;}done.add(r._id);}
 for(const s of (scheduleData.departures||[]).filter(x=>x.addition)){if(done.has(s._id))continue;if(!haveS.has(s._id)){await save("schedules",s);added++;}done.add(s._id);}
 if(added||done.size!==(seeded.ids||[]).length){await save("settings",{_id:"seeded",ids:[...done]});}if(added)console.log("Mash Poa added",added,"new catalogue items");console.log("Mash Poa catalogue loaded:",(await all("routes")).length,"routes and",(await all("schedules")).length,"departure templates");}catch(e){console.error("Mash Poa route/schedule seed failed:",e.message);}}
-(async()=>{if(process.env.MONGODB_URI){try{mongoClient=new MongoClient(process.env.MONGODB_URI,{serverSelectionTimeoutMS:10000});await mongoClient.connect();db=mongoClient.db(DB_NAME);console.log("Mash Poa database connected");}catch(e){console.error("MongoDB unavailable; running in memory until restart:",e.message);}}await seedRouteAndScheduleFiles();await ensureReverseRoutes();try{const d=await one("settings",{_id:"duty"});dutyOn=!!(d&&d.on);}catch(e){}const savedAI=await one("settings",{_id:"ai"}); if(savedAI) aiConfig={enabled:!!savedAI.enabled,model:savedAI.model||aiConfig.model,notes:savedAI.notes||""}; await loadChats();server.listen(PORT,()=>console.log("Mash Poa listening on "+PORT));})();
+(async()=>{if(process.env.MONGODB_URI){try{mongoClient=new MongoClient(process.env.MONGODB_URI,{serverSelectionTimeoutMS:10000});await mongoClient.connect();db=mongoClient.db(DB_NAME);console.log("Mash Poa database connected");}catch(e){console.error("MongoDB unavailable; running in memory until restart:",e.message);}}await seedRouteAndScheduleFiles();await ensureReverseRoutes();try{const d=await one("settings",{_id:"duty"});dutyOn=!!(d&&d.on);}catch(e){}const savedAI=await one("settings",{_id:"ai"}); if(savedAI) aiConfig={enabled:!!savedAI.enabled,model:savedAI.model||aiConfig.model,notes:savedAI.notes||"",pauseMinutes:Number(savedAI.pauseMinutes)||10}; await loadChats();server.listen(PORT,()=>console.log("Mash Poa listening on "+PORT));})();
 // Single-page app routes: reloading or opening a link to a results/checkout page must load the site, not "Cannot GET".
 app.get(/^\/(booking|checkout)(\/.*)?$/,(_req,res)=>res.sendFile(path.join(__dirname,"public","index.html")));
 app.use((err,_req,res,_next)=>{console.error(err);res.status(500).json({ok:false,error:"Unexpected server error"});});
