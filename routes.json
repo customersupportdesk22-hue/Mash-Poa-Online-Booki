@@ -1370,6 +1370,32 @@
       "fare_kes": 3000,
       "active": true,
       "addition": true
+    },
+    {
+      "_id": "ADD-NAKBUS",
+      "origin": "Nakuru",
+      "destination": "Busia",
+      "stops": [
+        "Kapsabet",
+        "Kakamega",
+        "Nambale"
+      ],
+      "fare_kes": 1700,
+      "active": true,
+      "addition": true
+    },
+    {
+      "_id": "ADD-NAKBUS-REV",
+      "origin": "Busia",
+      "destination": "Nakuru",
+      "stops": [
+        "Nambale",
+        "Kakamega",
+        "Kapsabet"
+      ],
+      "fare_kes": 1700,
+      "active": true,
+      "addition": true
     }
   ]
 }

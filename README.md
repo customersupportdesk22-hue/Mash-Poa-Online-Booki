@@ -46,3 +46,13 @@ Install with `npm install`; start with `npm start`.
 ## Important launch requirements
 
 The repository does not contain verified Mash Poa routes, fares, departure times, seat layouts, official payment details, MongoDB credentials or Gemini key. These must be configured before accepting live bookings. Without `MONGODB_URI`, the server can run in temporary in-memory mode, but records will not survive a restart. No live payment provider API or STK Push API has been connected in this build.
+
+## v1.2 – updates ported from ENA Coach / Easy Coach
+
+- **Booking card in chat**: seat, status (Booked / Paid), Boarding and Dropping, reference and total, shown as a card instead of a plain "Booking request" bubble. Customers choose *Office* or *Stage* for boarding and dropping at checkout.
+- **Automatic M-Pesa STK (HashPay)**: choose "Automatic M-Pesa STK" in `/admin.html`. The customer gets a payment card in chat, enters their M-Pesa number and taps Pay. The ticket is issued only after HashPay's signed webhook is verified (account, amount, phone, no duplicates). Set the webhook address in HashPay to `https://YOUR-SITE/api/hashpay/webhook`. Failed, cancelled and timed-out payments are reported to the customer.
+- **Backup STK**: in `/agent.html`, "⚡ Send backup STK card" gives the customer a fresh automatic card when the normal route is delayed.
+- **Bill details** panel for agents (amount, customer number, paybill/account with Copy buttons).
+- **Phone notifications** (Web Push): set `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`.
+- **Professional chat start**: new chats open with a courteous welcome; the AI greets professionally and stays silent on simple "ok" / "thanks".
+- Environment variables are listed in `.env.example`. Run `npm install` (adds `web-push`).
