@@ -314,3 +314,39 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
 /* messages must never be squashed on top of each other */
 .cmsgs>*{flex:0 0 auto}
 .m.card-msg{overflow:visible}
+
+/* booking card, payment card, phone-notification bar (live chat) */
+.m.card-msg.out{align-self:center;background:#fff;color:var(--ink);border-top-right-radius:14px}
+.m.card-msg.out .mm{color:var(--muted)}
+.m.bookcard .sum-top,.m.paycard .sum-top{margin-bottom:8px}
+.m.bookcard h4{font-size:16px}
+.stat{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px}
+.stat.booked{background:#fff1d6;color:#9a5b00}.stat.paid{background:#e4f6ec;color:#15803d}
+.paycard{border-color:#16a34a!important}
+.paycard .hp-l{display:block;font-size:12px;font-weight:600;color:var(--muted);margin:10px 0 6px}
+.paycard .hp-phone{width:100%;box-sizing:border-box;font-size:16px}
+.paycard .hp-pay{margin-top:10px;background:#15803d}
+.paycard .hp-pay:disabled{opacity:.7}
+.paycard .hint{margin:8px 0 0;font-size:11px;color:var(--muted)}
+.hp-note{background:#fff7ed;border:1px solid #fdba74;color:#9a3412;border-radius:8px;padding:8px 10px;margin-bottom:8px;font-size:12px;line-height:1.45}
+.pushbar{flex:none;display:flex;align-items:center;gap:8px;padding:8px 12px;background:#ecfdf5;border-top:1px solid #a7f3d0;font-size:12.5px;line-height:1.35;color:#064e3b}
+.pushbar span{flex:1}.pushbar button{border:0;border-radius:14px;padding:6px 12px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.pushbar .pb-on{background:#15803d;color:#fff}.pushbar .pb-no{background:none;color:#064e3b}
+
+/* booking QR */
+.bk-qr{text-align:center;margin-top:12px}.bk-qrbox{display:inline-block;padding:12px;border:1px solid var(--line);border-radius:10px;background:#fff;line-height:0}.bk-qrcap{font-size:11px;color:var(--muted);margin-top:8px}
+/* receipt-style ticket */
+.m.ticket.rcpt{border:1px solid var(--line);background:#fff;padding:16px 14px}
+.tk-r{font-family:'Courier New',monospace;color:#111;text-align:center}.tk-h{font-size:19px;font-weight:700;letter-spacing:1px}.tk-s{font-size:12px;margin:4px 0}.tk-dash{border-top:1px dashed #555;margin:8px 0}
+.tk-r table{width:100%;border-collapse:collapse;text-align:left;font-size:13px}.tk-r td{padding:2px 4px 2px 0;vertical-align:top}.tk-r td:first-child{white-space:nowrap}.tk-r td:last-child{word-break:break-word}
+.tk-qr{display:flex;justify-content:space-around;align-items:center;margin:10px 0}.tk-print{margin-top:12px}
+/* notification permission dialog */
+.pushdlg{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:20px}
+.pd-card{width:100%;max-width:330px;background:#fff;border-radius:22px;padding:26px 18px 10px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.pd-card p{margin:14px 0 18px;font-size:16px;line-height:1.4;color:#111}
+.pd-card button{display:block;width:100%;border:0;background:none;color:var(--red);padding:16px 8px;font-weight:700;font-size:16px;font-family:inherit;cursor:pointer}
+/* the form-field class .in also styles agent message bubbles (.m.in): don't let it fix their height at 42px */
+.m.in{height:auto}
+
+.pay-notice{margin-top:10px;padding:12px;border:1px solid #86d6a0;border-left:4px solid #16803c;border-radius:10px;background:#effaf2;color:#244b35;font-size:13px;line-height:1.55;text-align:left}
+.ipaid{margin-top:10px}

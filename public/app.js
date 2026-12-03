@@ -93,8 +93,9 @@ async function viewHome() {
   const fromEl = $("#from"), toEl = $("#to");
   const destsFor = from => [...new Set(rs.filter(r => !from || r.origin === from).map(r => r.destination))].sort();
   const exact = (list, v) => list.find(x => x.toLowerCase() === String(v || "").trim().toLowerCase()) || "";
-  const places = [...new Set(rs.flatMap(r => [r.origin, r.destination]))].sort();
-  const served = (f, t) => rs.some(r => r.origin === f && r.destination === t);
+  const dtowns = (cfg && cfg.destinations && cfg.destinations.towns) || [];
+  const places = [...new Set(rs.flatMap(r => [r.origin, r.destination]).concat(dtowns))].sort();
+  const served = (f, t) => !!f && !!t && f !== t && (rs.some(r => r.origin === f && r.destination === t) || (dtowns.includes(f) && dtowns.includes(t)));
   const titleCase = v => String(v).trim().replace(/\s+/g, " ").replace(/\b\w/g, c => c.toUpperCase());
   const resolve = v => exact(places, v);
   // Type-ahead: nothing is listed until at least 3 letters are typed.
@@ -265,9 +266,11 @@ function openPoints(trip, seats, need) {
     <div class="sheet-head"><button class="x" id="bk" style="margin:0" aria-label="Back">←</button><div><h3>Boarding &amp; drop-off</h3><small>${seats.length} seat${seats.length > 1 ? "s" : ""} · ${esc(seats.join(", "))}</small></div><button class="x" aria-label="Close">×</button></div>
     <div class="sheet-body">
       <div class="pt-title"><b>1</b>Boarding point</div>
-      <button class="pt" data-k="b" data-v="${esc(o)}"><span class="dot"></span><div><b>${esc(o.toUpperCase())}</b><small>${esc(o.toUpperCase())}</small></div><span class="tm">${esc(trip.time)}</span></button>
+      <button class="pt" data-k="b" data-v="${esc(o)} Office"><span class="dot"></span><div><b>${esc(o.toUpperCase())} OFFICE</b><small>Mash Poa office, ${esc(o)}</small></div><span class="tm">${esc(trip.time)}</span></button>
+      <button class="pt" data-k="b" data-v="${esc(o)} Stage"><span class="dot"></span><div><b>${esc(o.toUpperCase())} STAGE</b><small>Mash Poa stage, ${esc(o)}</small></div><span class="tm">${esc(trip.time)}</span></button>
       <div class="pt-title"><b class="r">2</b>Drop-off point</div>
-      <button class="pt" data-k="d" data-v="${esc(d)}"><span class="dot"></span><div><b>${esc(d.toUpperCase())}</b><small>${esc(d.toUpperCase())}</small></div>${trip.arrival ? `<span class="tm" style="color:var(--red)">≈ ${esc(trip.arrival)}</span>` : ""}</button>
+      <button class="pt" data-k="d" data-v="${esc(d)} Office"><span class="dot"></span><div><b>${esc(d.toUpperCase())} OFFICE</b><small>Mash Poa office, ${esc(d)}</small></div>${trip.arrival ? `<span class="tm" style="color:var(--red)">≈ ${esc(trip.arrival)}</span>` : ""}</button>
+      <button class="pt" data-k="d" data-v="${esc(d)} Stage"><span class="dot"></span><div><b>${esc(d.toUpperCase())} STAGE</b><small>Mash Poa stage, ${esc(d)}</small></div>${trip.arrival ? `<span class="tm" style="color:var(--red)">≈ ${esc(trip.arrival)}</span>` : ""}</button>
       <div class="note">Please arrive at your pickup point at least 30 minutes before departure.</div>
     </div>
     <div class="sheet-foot"><div><small>Total (${seats.length} seat${seats.length > 1 ? "s" : ""})</small><b>${ksh(trip.fare_kes * seats.length)}</b></div><button class="btn" id="cont" disabled>Select both points</button></div>`);
@@ -387,7 +390,7 @@ function viewCheckout() {
           const data = await r.json(); if (!r.ok) throw Error((made.length ? "Your outbound seats were reserved, but the return could not be booked: " : "") + (data.error || "Could not create the booking."));
           made.push(data.booking);
         }
-        store.set("mp_booking", { name: passengers[0].name, phone: "+" + digits.replace(/^\+/, ""), bookings: made.map(bk => ({ ref: bk.ref, from: bk.from, to: bk.to, date: bk.date, time: bk.time, seats: bk.seats, amount: bk.amount })) });
+        store.set("mp_booking", { name: passengers[0].name, phone: "+" + digits.replace(/^\+/, ""), bookings: made.map(bk => ({ ref: bk.ref, from: bk.from, to: bk.to, date: bk.date, time: bk.time, seats: bk.seats, amount: bk.amount, boarding: bk.boarding, dropoff: bk.dropoff })) });
         store.del("mp_trip"); store.del("mp_pax"); store.del("mp_step");
         location.href = "/chat.html";
       } catch (e) { err.textContent = e.message; b.disabled = false; b.textContent = "Confirm booking"; }
