@@ -189,16 +189,30 @@ app.post("/api/bookings",async(req,res)=>{
  if(!seats.length||seats.length!==passengers.length||booked+seats.length>schedule.capacity)return res.status(409).json({error:"Selected seats are not available. Refresh the seat map."});
  const taken=[...(await all("bookings")).filter(b=>b.scheduleId===schedule._id&&b.status!=="cancelled").flatMap(b=>b.seats||[]),...presold];
  if(seats.some(s=>taken.includes(s)))return res.status(409).json({error:"One or more seats were just taken. Please choose again."});
- const okBoard=[route.origin+" Office",route.origin+" Stage"],okDrop=[route.destination+" Office",route.destination+" Stage"];
+ const okBoard=[...pointsFor(route.origin),route.origin+" Office",route.origin+" Stage"],okDrop=[...pointsFor(route.destination),route.destination+" Office",route.destination+" Stage"];
  let boarding=clip(p.boarding,100),dropoff=clip(p.dropoff,100);
- if(!boarding)boarding=okBoard[0]; if(!dropoff)dropoff=okDrop[0];
+ if(!boarding)boarding=pointsFor(route.origin)[0]; if(!dropoff)dropoff=pointsFor(route.destination)[0];
  if(!okBoard.includes(boarding)||!okDrop.includes(dropoff))return res.status(400).json({error:"Choose a valid boarding and dropping point."});
  const ref="MP-"+crypto.randomBytes(4).toString("hex").toUpperCase();
  const globalSettings=await one("settings",{_id:"global"}); const unitFare=Number(globalSettings?.override)||route.fare_kes;
- const booking={_id:id(),ref,routeId:route._id,scheduleId:schedule._id,from:route.origin,to:route.destination,date:schedule.date,time:schedule.time,bus:schedule.bus,seats,passengers,phone:passengers[0].phone,payPhone:passengers[0].phone,boarding,dropoff,amount:unitFare*passengers.length,status:"pending_payment",createdAt:Date.now()};
+ const booking={_id:id(),ref,routeId:route._id,scheduleId:schedule._id,from:route.origin,to:route.destination,date:schedule.date,time:schedule.time,bus:schedule.bus,seats,passengers,phone:passengers[0].phone,payPhone:passengers[0].phone,boarding,dropoff,amount:seatsAmount(seats,unitFare),status:"pending_payment",createdAt:Date.now()};
  await save("bookings",booking); res.status(201).json({ok:true,booking});
 });
-app.get("/api/schedules",async(req,res)=>{const {from,to,date}=req.query;try{await ensureDestinationRoute(from,to);}catch(e){console.error("Destination route build failed:",e.message);}const travelDate=clip(date,10);const routes=(await all("routes")).filter(r=>r.active!==false&&r.origin.toLowerCase()===clip(from,80).toLowerCase()&&r.destination.toLowerCase()===clip(to,80).toLowerCase());const schedules=(await all("schedules")).filter(s=>s.active!==false&&(s.recurring===true||s.date===travelDate)&&routes.some(r=>r._id===s.routeId));const bookings=await all("bookings");const globalSettings=await one("settings",{_id:"global"});res.json(schedules.map(s=>{const r=routes.find(x=>x._id===s.routeId);const effectiveId=s.recurring===true?s._id+"__"+travelDate:s._id;const used=[...new Set([...bookings.filter(b=>b.scheduleId===effectiveId&&b.status!=="cancelled").flatMap(b=>b.seats||[]),...presoldSeats(effectiveId,s.capacity)])];return {...s,_id:effectiveId,templateId:s.recurring===true?s._id:undefined,date:travelDate,route:r,availableSeats:Math.max(0,s.capacity-used.length),takenSeats:used,fare_kes:Number(globalSettings?.override)||r.fare_kes};}));});
+
+
+// Boarding / drop-off points per town. Towns not listed use "<Town> Office" and "<Town> Stage".
+const TOWN_POINTS={
+ nairobi:["Nairobi","Shell Mountain View","Uthiru Stage","Ola Gitaru","Shell Safaricom","Accra Road","Mlolongo","Bellevue Thermoteque Centre"],
+ mombasa:["Mombasa","Mash Plaza"],
+ kampala:["Kampala","Rubaga","Namayiba","National Theatre Dewington Rd"]
+};
+function pointsFor(town){const t=String(town||"").trim();return TOWN_POINTS[t.toLowerCase()]||[t+" Office",t+" Stage"];}
+// Seat classes: front row VIP, next two rows Business, the rest Normal. Business and VIP always cost more than Normal.
+const TIER_UP={business:500,vip:800};
+function seatTier(n){n=Number(n);return n>=1&&n<=4?"vip":n>=5&&n<=12?"business":"normal";}
+function tierFares(base){base=Math.round(Number(base)||0);return {normal:base,business:base+TIER_UP.business,vip:base+TIER_UP.vip};}
+function seatsAmount(seats,base){const f=tierFares(base);return (seats||[]).reduce((a,x)=>a+f[seatTier(x)],0);}
+app.get("/api/schedules",async(req,res)=>{const {from,to,date}=req.query;try{await ensureDestinationRoute(from,to);}catch(e){console.error("Destination route build failed:",e.message);}const travelDate=clip(date,10);const routes=(await all("routes")).filter(r=>r.active!==false&&r.origin.toLowerCase()===clip(from,80).toLowerCase()&&r.destination.toLowerCase()===clip(to,80).toLowerCase());const schedules=(await all("schedules")).filter(s=>s.active!==false&&(s.recurring===true||s.date===travelDate)&&routes.some(r=>r._id===s.routeId));const bookings=await all("bookings");const globalSettings=await one("settings",{_id:"global"});res.json(schedules.map(s=>{const r=routes.find(x=>x._id===s.routeId);const effectiveId=s.recurring===true?s._id+"__"+travelDate:s._id;const used=[...new Set([...bookings.filter(b=>b.scheduleId===effectiveId&&b.status!=="cancelled").flatMap(b=>b.seats||[]),...presoldSeats(effectiveId,s.capacity)])];return {...s,_id:effectiveId,templateId:s.recurring===true?s._id:undefined,date:travelDate,route:r,availableSeats:Math.max(0,s.capacity-used.length),takenSeats:used,fare_kes:Number(globalSettings?.override)||r.fare_kes,tiers:tierFares(Number(globalSettings?.override)||r.fare_kes),boardPoints:pointsFor(r.origin),dropPoints:pointsFor(r.destination),amenities:s.amenities||["AC","Charging","Wi-Fi"]};}));});
 app.get("/api/booking/:ref",async(req,res)=>{const b=await one("bookings",{ref:clip(req.params.ref,40)});if(!b)return res.status(404).json({error:"Booking not found"});res.json({ref:b.ref,from:b.from,to:b.to,date:b.date,time:b.time,seats:b.seats,amount:b.amount,status:b.status,boarding:b.boarding||"",dropoff:b.dropoff||""});});
 
 // Persistent customer/agent chat. Customer messages never expose admin credentials.
