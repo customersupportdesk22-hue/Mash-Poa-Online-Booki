@@ -202,7 +202,7 @@
           '<div class="hp-ref">BOOKING REFERENCE · ' + esc(m.ref) + '</div>' +
           (m.trip ? '<div class="hp-trip">' + esc(m.trip) + '</div>' : "") +
           '<div class="hp-amt">KES ' + amt + '</div>' +
-          (pend && !pb ? '<div class="hp-wait"><div class="hp-ic">📱</div><b>Check Your Phone</b><p>An M-Pesa STK push has been sent. Enter your PIN to complete the payment.</p><div class="hp-spin">Waiting for confirmation…</div>' + (m.txnId ? '<small>TRANSACTION ID<br>' + esc(m.txnId) + '</small>' : "") + '<small>🔒 Secured by ' + pn.toUpperCase() + ' · M-Pesa</small></div>' :
+          (pend && !pb ? '<div class="hp-wait" role="status"><div class="hp-top"><div class="hp-ic"><span class="hp-ring"></span><span class="hp-circ"><span class="hp-ph"></span></span></div><div class="hp-h">Check Your Phone</div><div class="hp-p">An M-Pesa STK push has been sent. Enter your PIN to complete the payment.</div><div class="hp-spin"><span></span>Waiting for confirmation…</div>' + (m.txnId ? '<div class="hp-tx"><div>TRANSACTION ID</div><code>' + esc(m.txnId) + '</code></div>' : "") + '</div><div class="hp-ft">🔒 Secured by ' + pn.toUpperCase() + ' • M-Pesa</div></div>' :
           '<label class="hp-l">M-Pesa phone number</label>' +
           '<input class="in hp-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="Enter M-Pesa number you will pay with, e.g. 0712345678" value="' + esc(m.phone || "") + '"' + (pend || paid ? " disabled" : "") + '>' +
           '<button type="button" class="hp-pay' + (pend || paid ? "" : " go") + '" data-ref="' + esc(m.ref) + '" data-mid="' + esc(m.id) + '"' + (pend || paid ? " disabled" : "") + '>' +
