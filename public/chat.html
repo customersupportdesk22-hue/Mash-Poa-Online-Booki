@@ -206,7 +206,7 @@
           '<label class="hp-l">M-Pesa phone number</label>' +
           '<input class="in hp-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="Enter M-Pesa number you will pay with, e.g. 0712345678" value="' + esc(m.phone || "") + '"' + (pend || paid ? " disabled" : "") + '>' +
           '<button type="button" class="hp-pay' + (pend || paid ? "" : " go") + '" data-ref="' + esc(m.ref) + '" data-mid="' + esc(m.id) + '"' + (pend || paid ? " disabled" : "") + '>' +
-          (paid ? "✅ Payment confirmed" : pend ? (pb ? "Request received. Keep your phone nearby" : "M-Pesa prompt requested. Check your phone") : '<span class="mp-badge">M-PESA</span><span class="mp-txt">Pay Now KES ' + amt + ' to Mash Poa via ' + (pb ? "PAYBUDDY" : pn) + '</span>') + '</button>') +
+          (paid ? "✅ Payment confirmed" : pend ? (pb ? "Request received. Keep your phone nearby" : "M-Pesa prompt requested. Check your phone") : '<span class="mp-badge">M-PESA</span><span class="mp-txt">Tap to Pay KES ' + amt + ' to Mash Poa via ' + (pb ? "PAYBUDDY" : pn) + '</span>') + '</button>') +
           (m.errText && !pend && !paid ? '<div class="hp-err' + (m.errKind === "pending" || m.errKind === "insufficient" ? " warn" : "") + '">' + esc(m.errText) + '</div>' : "") +
           '<div class="hp-secure">🔒 Secure payment via ' + pn + ' · Ticket sent by SMS after payment</div></div>';
       } else if (m.type === "status") {
