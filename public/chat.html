@@ -329,7 +329,11 @@
         Object.assign(h.m, m);
         if (m.hidden) { h.el.remove(); byId.delete(m.id); return; }
         paint(h.el, h.m);
-        if (m.type === "hashpay" && m.hpState === "pending") requestAnimationFrame(() => { const w = h.el.querySelector(".hp-wait"); if (w) w.scrollIntoView({ behavior: "smooth", block: "nearest" }); });
+        if (m.type === "hashpay" && (h.m.hpState === "pending" || h.m.errText)) {
+          // show the whole card, down to its bottom edge; repeat once in case the keyboard was still closing
+          const show = () => h.el.scrollIntoView({ behavior: "smooth", block: "end" });
+          requestAnimationFrame(show); setTimeout(show, 500);
+        }
       });
       socket.on("hashpay:result", r => {
         if (!r || r.success) return;
