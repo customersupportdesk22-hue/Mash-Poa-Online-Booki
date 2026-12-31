@@ -407,7 +407,7 @@ function viewCheckout() {
   const T = store.get("mp_trip");
   if (!T) { go("/", true); return; }
   document.title = "Checkout – Mash Poa";
-  const pax = store.get("mp_pax") || T.seats.map(s => ({ seat: s, done: false }));
+  const pax = (store.get("mp_pax") || T.seats.map(s => ({ seat: s, done: false }))).map(p => ({ docType: "National ID", nationality: "Kenyan", ...p, docType: p.docType || "National ID", nationality: p.nationality || "Kenyan" }));
   let open = Math.max(0, pax.findIndex(p => !p.done));
   let step = store.get("mp_step") || "details";
   const R = T.ret || null;
@@ -438,56 +438,56 @@ function viewCheckout() {
     $("#editpts").onclick = () => history.back();
     $("#topay").onclick = () => { step = "pay"; store.set("mp_step", "pay"); paint(); window.scrollTo(0, 0); };
     $(".pax-h").forEach(h => h.onclick = () => { open = Number(h.dataset.i); paint(); });
-    const readPassenger = i => {
-      const f = $(`.pax-f[data-i="${i}"]`);
-      if (!f) return null;
-      const v = n => (f.querySelector(`[name="${n}"]`).value || "").trim();
-      return { first:v("first"), last:v("last"), docType:v("docType"), docNumber:v("docNumber"), nationality:v("nationality"), code:v("code"), phone:v("phone").replace(/\D/g,"").replace(/^0+/,""), email:v("email") };
-    };
-    const passengerError = d => {
-      if (!d.first || !d.last) return "Enter the passenger's first and last name.";
-      if (d.docNumber.length < 5) return "Enter a valid document number.";
-      if (!d.nationality) return "Select the passenger's nationality.";
-      if (d.phone.length < 8 || d.phone.length > 12) return "Enter a valid phone number, for example 712 345 678.";
-      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email)) return "Enter a valid email for the ticket.";
-      return "";
-    };
-    const refreshPaymentButton = () => {
-      const button = $("#topay");
-      if (button) button.disabled = !pax.every(p => p.done);
-    };
-    $(".pax-f").forEach(f => {
+    $$(".pax-f").forEach(f => {
       const i = Number(f.dataset.i);
-      const updatePassenger = () => {
-        const d = readPassenger(i);
-        if (!d) return;
-        const wasComplete = pax.every(p => p.done);
-        const error = passengerError(d);
-        Object.assign(pax[i], d, { done: !error });
+      const sync = () => {
+        const wasAllDone = pax.every(x => x.done);
+        const v = n => (f.querySelector(`[name="${n}"]`)?.value || "").trim();
+        const d = {
+          first: v("first"),
+          last: v("last"),
+          docType: v("docType") || "National ID",
+          docNumber: v("docNumber"),
+          nationality: v("nationality") || "Kenyan",
+          code: v("code") || "+254",
+          phone: v("phone").replace(/\\D/g, "").replace(/^0+/, ""),
+          email: v("email")
+        };
+        Object.assign(pax[i], d);
+        pax[i].done = !!(d.first && d.last && d.docNumber.length >= 5 && d.phone.length >= 8 && d.phone.length <= 12 && /^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(d.email));
         save();
-        const head = $(".pax-h").find(h => Number(h.dataset.i) === i);
+        const head = f.parentElement.querySelector(".pax-h");
         if (head) {
-          head.classList.toggle("ok", !error);
-          head.querySelector(".num").textContent = error ? String(i + 1) : "✓";
-          head.querySelector("small").textContent = (R ? "Outbound seat " + pax[i].seat + " · Return seat " + R.seats[i] : "Seat " + pax[i].seat) + " · Standard" + (!error ? " · " + d.first + " " + d.last : "");
+          head.classList.toggle("ok", pax[i].done);
+          head.querySelector(".num").textContent = pax[i].done ? "✓" : String(i + 1);
           const pill = head.querySelector(".pill");
           if (pill) {
-            pill.classList.toggle("warn", !!error);
-            pill.classList.toggle("ok", !error);
-            pill.textContent = error ? "Action required" : "Complete";
+            pill.textContent = pax[i].done ? "Complete" : "Action required";
+            pill.classList.toggle("ok", pax[i].done);
+            pill.classList.toggle("warn", !pax[i].done);
           }
+          const small = head.querySelector("small");
+          if (small) small.textContent = (R ? "Outbound seat " + pax[i].seat + " · Return seat " + R.seats[i] : "Seat " + pax[i].seat) + " · Standard" + (pax[i].done ? " · " + pax[i].first + " " + pax[i].last : "");
         }
-        const button = $("#topay");
-        if (button) button.disabled = !pax.every(p => p.done);
-        if (!error && !wasComplete && pax.every(p => p.done)) {
-          setTimeout(() => { const target = $("#topay"); if (target) target.scrollIntoView({behavior:"smooth",block:"center"}); }, 120);
+        const pay = $("#topay");
+        const allDone = pax.every(x => x.done);
+        if (pay) {
+          pay.disabled = !allDone;
+          pay.classList.toggle("ready", allDone);
+          if (!wasAllDone && allDone) {
+            setTimeout(() => {
+              if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+              const target = $("#topay");
+              if (target) target.scrollIntoView({ behavior: "smooth", block: "center" });
+            }, 120);
+          }
         }
       };
       f.querySelectorAll("input,select").forEach(field => {
-        field.addEventListener("input", updatePassenger);
-        field.addEventListener("change", updatePassenger);
-        field.addEventListener("blur", updatePassenger);
+        field.addEventListener("input", sync);
+        field.addEventListener("change", sync);
       });
+      sync();
     });;
   };
   const paxHtml = (p, i, isOpen) => {
@@ -498,7 +498,7 @@ function viewCheckout() {
       <div><label>Last name <em>*</em></label><input class="in" name="last" value="${esc(p.last)}" placeholder="Last name" autocomplete="family-name"></div>
       <div><label>Document type <em>*</em></label><select class="in" name="docType">${["National ID", "Passport", "Alien ID"].map(x => `<option ${p.docType === x ? "selected" : ""}>${x}</option>`).join("")}</select></div>
       <div><label>Document number <em>*</em></label><input class="in" name="docNumber" value="${esc(p.docNumber)}" placeholder="Enter document number"></div>
-      <div><label>Nationality <em>*</em></label><select class="in" name="nationality"><option value="">Select nationality</option>${NATIONS.map(x => `<option ${p.nationality === x ? "selected" : ""}>${x}</option>`).join("")}</select></div>
+      <div><label>Nationality <em>*</em></label><select class="in" name="nationality">${NATIONS.map(x => `<option ${p.nationality === x ? "selected" : ""}>${x}</option>`).join("")}</select></div>
       <div class="phone-wrap"><label>Passenger phone <em>*</em></label><div class="phone"><select class="in" name="code">${CODES.map(([c, n]) => `<option value="${c}" ${p.code === c ? "selected" : ""}>${c} ${n}</option>`).join("")}</select><input class="in" name="phone" inputmode="tel" value="${esc(p.phone)}" placeholder="712 345 678"></div></div>
       <div class="full"><label>Ticket email <em>*</em></label><input class="in" name="email" type="email" value="${esc(p.email)}" placeholder="you@example.com" autocomplete="email"></div>
       <div class="full"><div class="err" id="err${i}"></div><small class="hint pax-auto-hint">Passenger details are saved automatically when complete.</small></div></div></div>`;
