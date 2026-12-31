@@ -275,8 +275,19 @@ function openSeats(trip, keep, need) {
   const el = openSheet(`
     <div class="sheet-head">${logo}<div><h3>${esc(trip.route.origin)} → ${esc(trip.route.destination)}</h3><small>${esc(longDate(trip.date))} · ${esc(trip.time)}${trip.arrival ? " → " + esc(trip.arrival) : ""}</small><small class="ok">${trip.availableSeats} seats remaining</small></div><button class="x" aria-label="Close">×</button></div>
     <div class="sheet-body"><div class="bus-map"><div class="wheel"></div><div id="grid"></div></div>
-      <div class="legend"><span><i></i>Available</span><span><i class="m"></i>Your seat</span><span><i class="t"></i>Occupied</span><span><i class="bz"></i>Business</span><span><i class="vp"></i>VIP</span></div>
-      <p class="hint" style="text-align:center;margin-top:12px">${(() => { const f = trip.tiers || { normal: trip.fare_kes }; return `Normal ${ksh(f.normal)}${f.business ? ` · Business ${ksh(f.business)} · VIP ${ksh(f.vip)}` : ""}`; })()} · ${need ? `choose exactly ${need} seat${need > 1 ? "s" : ""} to match your outbound trip` : "choose up to 8 seats"}</p></div>
+      <div class="legend"><span><i></i>Available</span><span><i class="m"></i>Your seat</span><span><i class="t"></i>Occupied</span></div>
+      <section class="seat-guide" aria-label="Seat types and prices">
+        <h4>Choose your seat type</h4>
+        <p>Seat numbers show the class. Check the price before selecting.</p>
+        <div class="seat-guide-grid">
+          ${(() => { const f = trip.tiers || { normal: trip.fare_kes }; return [
+            {name:"Normal",price:f.normal,cls:"normal",desc:"Standard seat"},
+            ...(f.business ? [{name:"Business",price:f.business,cls:"business",desc:"Extra comfort"}] : []),
+            ...(f.vip ? [{name:"VIP",price:f.vip,cls:"vip",desc:"Premium seat"}] : [])
+          ].map(x => `<div class="seat-guide-card"><span class="seat-guide-swatch ${x.cls}"></span><div class="seat-guide-info"><b>${x.name}</b><small>${x.desc}</small></div><strong>${ksh(x.price)}</strong></div>`).join(""); })()}
+        </div>
+        <p class="seat-guide-help">${need ? `Choose exactly ${need} seat${need > 1 ? "s" : ""} to match your outbound trip.` : "Tap an available seat to select it. You can choose up to 8 seats."}</p>
+      </section></div>
     <div class="sheet-foot"><div><small id="cnt"></small><b id="tot"></b></div><button class="btn" id="go">Continue</button></div>`);
   $(".x", el).onclick = closeSheet;
   // Full coach layout: 3 short rows at the front, then rows of 4 with an aisle, then a back bench of 5.
