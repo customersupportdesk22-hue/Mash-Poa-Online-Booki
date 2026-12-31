@@ -374,6 +374,7 @@ function openPoints(trip, seats, need, initialPoints) {
       .mp-ena-head{background:#e3221c;color:#fff;padding:17px 16px 16px;position:sticky;top:0;z-index:3}
       .mp-ena-title{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:800}
       .mp-ena-title button{border:0;background:transparent;color:#fff;font-size:25px;line-height:1;padding:0 4px;cursor:pointer}
+      .mp-ena-title #bk{width:44px;height:44px;min-width:44px;display:flex;align-items:center;justify-content:center;font-size:40px;font-weight:800;line-height:1;padding:0;border-radius:12px;background:rgba(255,255,255,.16);margin-left:-7px;touch-action:manipulation}
       .mp-ena-date{font-size:12px;opacity:.9;margin:5px 0 0 34px}
       .mp-ena-route{display:flex;justify-content:space-between;align-items:center;margin:16px 2px 0;font-size:16px;font-weight:800}
       .mp-ena-route .busico{font-size:20px}
