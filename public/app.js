@@ -427,11 +427,13 @@ function viewCheckout() {
     app.innerHTML = `<div class="wrap">${`<button class="back" id="bk">← Back to buses</button>`}${stepsBar("details")}
       <div class="cols"><div>
         <div class="card trip-strip"><div><small style="color:var(--red);font-weight:800">${R ? "OUTBOUND" : "TRIP"}</small><b>${esc(T.trip.origin)} → ${esc(T.trip.destination)}</b><small>${esc(longDate(T.trip.date))} · ${esc(T.trip.time)}${T.trip.arrival ? " → " + esc(T.trip.arrival) : ""}</small></div><span class="pill">${T.seats.length} seat${T.seats.length > 1 ? "s" : ""} · ${esc(T.seats.join(", "))}</span></div>
-        <h3 style="margin:16px 2px 10px;font-size:14px">Passenger details</h3>
+        <h3 id="passenger-details-heading" style="margin:16px 2px 10px;font-size:14px">Passenger details</h3>
         <div id="paxlist">${pax.map((p, i) => paxHtml(p, i, i === open)).join("")}</div>
         ${R ? `<div class="card trip-strip"><div><small style="color:var(--red);font-weight:800">RETURN</small><b>${esc(R.trip.origin)} → ${esc(R.trip.destination)}</b><small>${esc(longDate(R.trip.date))} · ${esc(R.trip.time)}</small></div><span class="pill">${R.seats.length} seat${R.seats.length > 1 ? "s" : ""} · ${esc(R.seats.join(", "))}</span></div>` : ""}
         <div class="card pts-card"><div><small>Boarding</small><b>${esc(T.boarding.toUpperCase())}</b><small style="margin-top:8px">Drop-off</small><b>${esc(T.drop.toUpperCase())}</b></div><button class="btn ghost sm" id="editpts">Edit</button></div>
       </div><div>${summary(false)}<button class="btn block" id="topay" ${pax.every(p => p.done) ? "" : "disabled"}>Continue to payment</button><div class="secure">256-bit secured booking</div></div></div></div>`;
+    // Start checkout at the passenger form, not at the lower fare/payment section.
+    setTimeout(() => { const heading = $("#passenger-details-heading"); if (heading) heading.scrollIntoView({ behavior: "instant", block: "start" }); }, 80);
     $("#bk").onclick = () => history.back();
     $("#editpts").onclick = () => history.back();
     $("#topay").onclick = () => { step = "pay"; store.set("mp_step", "pay"); paint(); window.scrollTo(0, 0); };
