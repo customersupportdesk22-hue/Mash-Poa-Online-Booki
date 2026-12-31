@@ -468,7 +468,7 @@ function viewCheckout() {
   document.title = "Checkout – Mash Poa";
   const pax = (store.get("mp_pax") || T.seats.map(s => ({ seat: s, done: false }))).map(p => ({ docType: "National ID", nationality: "Kenyan", ...p, docType: p.docType || "National ID", nationality: p.nationality || "Kenyan" }));
   let open = Math.max(0, pax.findIndex(p => !p.done));
-  let step = store.get("mp_step") || "details";
+  store.del("mp_step");
   const R = T.ret || null;
   const legCost = L => seatsCost({ tiers: L.trip.tiers, fare_kes: L.trip.fare }, L.seats);
   const total = legCost(T) + (R ? legCost(R) : 0);
@@ -482,7 +482,6 @@ function viewCheckout() {
     ${legBox(R ? "OUTBOUND" : "TRIP", T, full)}${R ? legBox("RETURN", R, full) : ""}
     <div class="total"><span>Total payable</span><b>${ksh(total)}</b></div>`;
   const paint = () => {
-    if (step === "pay") return paintPay();
     app.innerHTML = `<style>.ena-pax-card{background:#fff;border:1px solid #e5e7eb;border-radius:16px;margin:0 0 16px;overflow:hidden;box-shadow:0 3px 14px rgba(15,23,42,.05)}.ena-pax-head{display:flex;align-items:center;gap:12px;padding:16px;background:#f9fafb;border-bottom:1px solid #e5e7eb;cursor:pointer;min-height:76px}.ena-pax-head .num{width:40px;height:40px;flex:none;border-radius:50%;display:grid;place-items:center;background:#ff5e00;color:#fff;font-size:18px;font-weight:800}.ena-pax-head.ok .num{background:#16a34a}.ena-pax-head-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}.ena-pax-head-copy b{font-size:15px;color:#1a1a1a}.ena-pax-head-copy small{font-size:11px;color:#6b7280}.ena-pax-head .pill{white-space:nowrap}.ena-pax-chevron{font-size:22px;color:#6b7280}.ena-pax-form{padding:16px!important;display:block!important}.ena-pax-section-title{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:800;color:#1f2937;margin:2px 0 13px}.ena-pax-section-title:not(:first-child){margin-top:22px}.ena-pax-section-title span{width:28px;height:28px;border-radius:7px;background:#fff0e6;display:grid;place-items:center}.ena-pax-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px 12px}.ena-pax-grid>div{min-width:0}.ena-pax-grid label{display:block;font-size:11px;font-weight:700;color:#6b7280;margin-bottom:7px}.ena-pax-grid label em{color:#e3221c;font-style:normal}.ena-pax-grid .in{width:100%;min-width:0;height:46px;border:1px solid #dfe3e9;border-radius:9px;background:#fff;padding:0 12px;font-size:14px;color:#1f2937;outline:none}.ena-pax-grid .in:focus{border-color:#ff5e00;box-shadow:0 0 0 3px #ff5e0018}.ena-pax-wide{grid-column:1/-1}.ena-pax-grid .phone{display:flex;gap:8px}.ena-pax-grid .phone select{max-width:46%;flex:none}.ena-pax-grid .phone input{flex:1;min-width:0}.ena-pax-form .err{margin-top:12px}.ena-pax-form .pax-auto-hint{display:block;margin-top:8px;color:#6b7280;line-height:1.5}@media(max-width:480px){.ena-pax-form{padding:14px!important}.ena-pax-grid{grid-template-columns:1fr;gap:12px}.ena-pax-wide{grid-column:auto}.ena-pax-head{padding:13px;gap:9px}.ena-pax-head .pill{font-size:10px;padding:4px 7px}}</style><div class="wrap"><style>.ena-checkout-head{margin:0 -14px 14px;padding:16px;background:#e3221c;color:#fff;border-radius:0 0 14px 14px}.ena-checkout-head .ena-back{border:0;background:transparent;color:#fff;font-size:14px;font-weight:700;padding:0 0 12px}.ena-checkout-head h2{margin:0 0 9px;color:#fff;font-size:19px;font-weight:800}.ena-checkout-meta{display:flex;flex-wrap:wrap;gap:8px 15px;font-size:12px;font-weight:700;color:#fff}.ena-checkout-meta span{display:inline-flex;gap:5px;align-items:center}.ena-checkout-head .ena-route{font-size:16px;font-weight:800;margin-bottom:7px}.ena-booking-strip{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:13px;margin:0 0 14px;box-shadow:0 2px 10px #00000008}.ena-booking-strip b{display:block;color:#1f2937;font-size:14px}.ena-booking-strip small{display:block;color:#6b7280;font-size:11px;margin-top:4px}.ena-booking-strip .ena-seatline{margin-top:9px;padding-top:9px;border-top:1px dashed #d1d5db;color:#e3221c;font-weight:800;font-size:12px}.ena-checkout-head + .steps{display:none}@media(max-width:520px){.ena-checkout-head{margin-left:-12px;margin-right:-12px}}</style><div class="ena-checkout-head"><button class="ena-back" id="bk">‹ Back to seats</button><div class="ena-route">${esc(T.trip.origin)} → ${esc(T.trip.destination)}</div><div class="ena-checkout-meta"><span>📅 ${esc(longDate(T.trip.date))}</span><span>🕐 ${esc(T.trip.time)}</span><span>💺 ${esc(T.seats.join(", "))}</span></div></div>
       <div class="cols"><div>
         <div class="card trip-strip"><div><small style="color:var(--red);font-weight:800">${R ? "OUTBOUND" : "TRIP"}</small><b>${esc(T.trip.origin)} → ${esc(T.trip.destination)}</b><small>${esc(longDate(T.trip.date))} · ${esc(T.trip.time)}${T.trip.arrival ? " → " + esc(T.trip.arrival) : ""}</small></div><span class="pill">${T.seats.length} seat${T.seats.length > 1 ? "s" : ""} · ${esc(T.seats.join(", "))}</span></div>
@@ -490,12 +489,37 @@ function viewCheckout() {
         <div id="paxlist">${pax.map((p, i) => paxHtml(p, i, i === open)).join("")}</div>
         ${R ? `<div class="card trip-strip"><div><small style="color:var(--red);font-weight:800">RETURN</small><b>${esc(R.trip.origin)} → ${esc(R.trip.destination)}</b><small>${esc(longDate(R.trip.date))} · ${esc(R.trip.time)}</small></div><span class="pill">${R.seats.length} seat${R.seats.length > 1 ? "s" : ""} · ${esc(R.seats.join(", "))}</span></div>` : ""}
         <div class="card pts-card" style="border:1px solid #e5e7eb;border-radius:12px;box-shadow:0 2px 10px #00000008"><div><small>📍 BOARDING POINT</small><b>${esc(T.boarding)}</b><small style="margin-top:10px">📍 DROPPING POINT</small><b>${esc(T.drop)}</b></div><button class="btn ghost sm" id="editpts">Edit</button></div>
-      </div><div>${summary(false)}<button class="btn block" id="topay" ${pax.every(p => p.done) ? "" : "disabled"}>Continue to payment</button><div class="secure">256-bit secured booking</div></div></div></div>`;
+      </div><div>${summary(false)}<div class="card" style="margin-top:14px"><h3 style="margin:0 0 12px">M-Pesa payment details</h3><div class="amount-box"><span style="color:var(--muted);font-size:12px">Amount to pay</span><b>${ksh(total)}</b></div><label style="font-size:12px;font-weight:700;color:var(--muted)">M-Pesa phone number</label><input class="in" id="payphone" inputmode="tel" value="${esc((pax[0].code || "+254") + pax[0].phone)}" style="margin-top:5px"><p class="hint">Enter the number you will use to pay. Never share your M-Pesa PIN. An agent will guide you in live chat.</p><label class="chk"><input type="checkbox" id="agree"><span>I confirm this is my M-Pesa number and it has enough balance to complete the payment.</span></label><div id="payConfirmMsg" style="display:none;margin:8px 0;font-size:13px;font-weight:700;color:#15803D">✓ Confirmed. Tap Proceed to Payment to continue.</div><button class="btn block" id="paybtn" disabled>Proceed to Payment</button><div class="err" id="payerr"></div><div class="secure">256-bit secured booking</div></div></div></div></div>`;
     // Start checkout at the passenger form, not at the lower fare/payment section.
     setTimeout(() => { const heading = $("#passenger-details-heading"); if (heading) heading.scrollIntoView({ behavior: "instant", block: "start" }); }, 80);
     $("#bk").onclick = () => history.back();
     $("#editpts").onclick = () => history.back();
-    $("#topay").onclick = () => { step = "pay"; store.set("mp_step", "pay"); paint(); window.scrollTo(0, 0); };
+    const agree = $("#agree"), payButton = $("#paybtn");
+    agree.onchange = () => {
+      const allDone = pax.every(x => x.done);
+      payButton.disabled = !agree.checked || !allDone;
+      payButton.classList.toggle("ready", agree.checked && allDone);
+      $("#payConfirmMsg").style.display = agree.checked ? "block" : "none";
+    };
+    $("#paybtn").onclick = async () => {
+      const b = $("#paybtn"), err = $("#payerr"); err.textContent = "";
+      if (!pax.every(x => x.done)) { err.textContent = "Please complete all passenger details first."; return; }
+      if (!$("#agree").checked) { err.textContent = "Please confirm your M-Pesa number before continuing."; return; }
+      const digits = $("#payphone").value.replace(/[^0-9]/g, ""); if (digits.length < 9) { err.textContent = "Enter a valid M-Pesa phone number."; return; }
+      b.disabled = true; b.textContent = "Creating your booking…";
+      try {
+        const passengers = pax.map(p => ({ name: (p.first + " " + p.last).trim(), phone: (p.code || "+254") + p.phone, docType: p.docType, docNumber: p.docNumber, nationality: p.nationality, email: p.email }));
+        const legs = [T].concat(R ? [R] : []), made = [];
+        for (const L of legs) {
+          const response = await fetch("/api/bookings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ routeId: L.trip.routeId, scheduleId: L.trip._id, seats: L.seats, passengers, boarding: L.boarding, dropoff: L.drop }) });
+          const data = await response.json(); if (!response.ok) throw Error((made.length ? "Your outbound seats were reserved, but the return could not be booked: " : "") + (data.error || "Could not create the booking."));
+          made.push(data.booking);
+        }
+        store.set("mp_booking", { name: passengers[0].name, phone: "+" + digits, bookings: made.map(bk => ({ ref: bk.ref, from: bk.from, to: bk.to, date: bk.date, time: bk.time, seats: bk.seats, amount: bk.amount, boarding: bk.boarding, dropoff: bk.dropoff })) });
+        store.del("mp_trip"); store.del("mp_pax"); store.del("mp_step");
+        location.href = "/chat.html";
+      } catch (e) { err.textContent = e.message; b.disabled = false; b.textContent = "Proceed to Payment"; }
+    };
     $$(".pax-h").forEach(h => h.onclick = () => { open = Number(h.dataset.i); paint(); });
     $$(".pax-f").forEach(f => {
       const i = Number(f.dataset.i);
@@ -528,15 +552,15 @@ function viewCheckout() {
           const small = head.querySelector("small");
           if (small) small.textContent = (R ? "Outbound seat " + pax[i].seat + " · Return seat " + R.seats[i] : "Seat " + pax[i].seat) + " · Standard" + (pax[i].done ? " · " + pax[i].first + " " + pax[i].last : "");
         }
-        const pay = $("#topay");
+        const pay = $("#paybtn");
         const allDone = pax.every(x => x.done);
         if (pay) {
-          pay.disabled = !allDone;
-          pay.classList.toggle("ready", allDone);
+          pay.disabled = !allDone || !$("#agree").checked;
+          pay.classList.toggle("ready", allDone && $("#agree").checked);
           if (!wasAllDone && allDone) {
             setTimeout(() => {
               if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
-              const target = $("#topay");
+              const target = $("#payphone");
               if (target) target.scrollIntoView({ behavior: "smooth", block: "center" });
             }, 120);
           }
@@ -583,45 +607,7 @@ function viewCheckout() {
     open = pax.findIndex(p => !p.done); paint();
     setTimeout(() => { const target = open >= 0 ? document.querySelector(`.pax-f[data-i="${open}"]`) : document.querySelector("#topay"); if (target) target.scrollIntoView({ behavior: "smooth", block: "center" }); }, 80);
   };
-  const paintPay = () => {
-    const p1 = pax[0], phone = (p1.code || "+254") + p1.phone;
-    app.innerHTML = `<div class="wrap"><button class="back" id="bk">← Back to passenger details</button>${stepsBar("pay")}
-      <div class="cols"><div>
-        <h3 style="margin:16px 2px 10px;font-size:14px">Choose how to pay</h3>
-        <div class="method"><span class="dot"></span><div><b>M-PESA</b><small>Pay securely with M-PESA</small></div><span class="mpesa">M-PESA</span></div>
-        <div class="card"><div class="pay-logo">${logoImg(40)}<span>Secure checkout</span></div><div class="amount-box"><span style="color:var(--muted);font-size:12px">Amount to pay</span><b>${ksh(total)}</b></div>
-          <label style="font-size:11px;font-weight:700;color:var(--muted)">Payment phone number</label>
-          <input class="in" id="payphone" inputmode="tel" value="${esc(phone)}" style="margin-top:5px">
-          <p class="hint">We never ask for your M-PESA PIN on this website. An agent will send official payment details in live chat.</p>
-          <label class="chk"><input type="checkbox" id="agree"><span>I confirm this is my M-PESA number and it has enough balance to complete the payment.</span></label>
-          <button class="btn block" id="paybtn" disabled>Proceed to Payment</button><div class="err" id="payerr"></div></div>
-      </div><div>${summary(true)}</div>
-        <div class="card" style="grid-column:auto"><h3>Passenger details</h3>${pax.map((p, i) => `<div class="sum-row"><b>${esc(p.first + " " + p.last)}</b><span>Seat ${esc(p.seat)}${R ? " / " + esc(R.seats[i]) : ""}</span></div>`).join("")}</div></div></div>`;
-    $("#bk").onclick = () => { step = "details"; store.set("mp_step", "details"); paint(); };
-    const agree = $("#agree"), payButton = $("#paybtn");
-    agree.onchange = () => {
-      payButton.disabled = !agree.checked;
-      payButton.classList.toggle("ready", agree.checked);
-    };
-    $("#paybtn").onclick = async () => {
-      const b = $("#paybtn"), err = $("#payerr"); err.textContent = "";
-      if (!$("#agree").checked) { err.textContent = "Please accept the terms and conditions to continue."; return; }
-      const digits = $("#payphone").value.replace(/\D/g, ""); if (digits.length < 9) { err.textContent = "Enter a valid phone number."; return; }
-      b.disabled = true; b.textContent = "Creating your booking…";
-      try {
-        const passengers = pax.map(p => ({ name: (p.first + " " + p.last).trim(), phone: (p.code || "+254") + p.phone, docType: p.docType, docNumber: p.docNumber, nationality: p.nationality, email: p.email }));
-        const legs = [T].concat(R ? [R] : []), made = [];
-        for (const L of legs) {
-          const r = await fetch("/api/bookings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ routeId: L.trip.routeId, scheduleId: L.trip._id, seats: L.seats, passengers, boarding: L.boarding, dropoff: L.drop }) });
-          const data = await r.json(); if (!r.ok) throw Error((made.length ? "Your outbound seats were reserved, but the return could not be booked: " : "") + (data.error || "Could not create the booking."));
-          made.push(data.booking);
-        }
-        store.set("mp_booking", { name: passengers[0].name, phone: "+" + digits.replace(/^\+/, ""), bookings: made.map(bk => ({ ref: bk.ref, from: bk.from, to: bk.to, date: bk.date, time: bk.time, seats: bk.seats, amount: bk.amount, boarding: bk.boarding, dropoff: bk.dropoff })) });
-        store.del("mp_trip"); store.del("mp_pax"); store.del("mp_step");
-        location.href = "/chat.html";
-      } catch (e) { err.textContent = e.message; b.disabled = false; b.textContent = "Proceed to Payment"; }
-    };
-  };
+
   paint();
 }
 
