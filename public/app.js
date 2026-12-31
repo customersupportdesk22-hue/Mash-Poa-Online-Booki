@@ -239,7 +239,7 @@ async function viewResults() {
     <div class="meta">${t.availableSeats ? `<span class="seats-left">${t.availableSeats} seat${t.availableSeats === 1 ? "" : "s"} left</span>` : `<span class="seats-left">Sold out</span>`}${am}</div>
     <div class="price"><div class="tiers"><div>Normal<b>${ksh(f.normal)}</b></div>${f.business ? `<div>Business<b>${ksh(f.business)}</b></div>` : ""}${f.vip ? `<div>VIP<b>${ksh(f.vip)}</b></div>` : ""}</div><button class="btn sm" data-id="${esc(t._id)}" ${t.availableSeats ? "" : "disabled"}>Select seats</button></div>
   </article>`; }).join("");
-    $$("[data-id]", list).forEach(b => b.onclick = () => openSeats(trips.find(t => t._id === b.dataset.id), null, isRet ? out0.seats.length : 0));
+    $("[data-id]", list).forEach(b => b.onclick = () => openPoints(trips.find(t => t._id === b.dataset.id), null, isRet ? out0.seats.length : 0));
   };
   // show something instantly: last result if we have one, otherwise placeholders
   let cached = null; try { cached = JSON.parse(sessionStorage.getItem(ck)); } catch {}
@@ -267,7 +267,7 @@ function openSheet(html) {
 function arrDate(t) { return t.arrival && mins(t.arrival) < mins(t.time) ? addDays(t.date, 1) : t.date; }
 function tierOf(n) { n = Number(n); return n >= 1 && n <= 4 ? "vip" : n >= 5 && n <= 12 ? "business" : "normal"; }
 function seatsCost(trip, seats) { const f = trip.tiers || { normal: trip.fare_kes }; return seats.reduce((x, s) => x + (f[tierOf(s)] || f.normal), 0); }
-function openSeats(trip, keep, need) {
+function openSeats(trip, keep, need, points) {
   need = need || 0;
   const sel = new Set(keep || []);
   const cap = trip.capacity;
@@ -290,7 +290,7 @@ function openSeats(trip, keep, need) {
       </section></div>
     <div class="sheet-foot"><div><small id="cnt"></small><b id="tot"></b></div><button class="btn" id="go">Continue</button></div>`);
   $(".x", el).onclick = closeSheet;
-  $("#seatback", el).onclick = closeSheet;
+  $("#seatback", el).onclick = () => points ? openPoints(trip, [], need, points) : closeSheet;
   // Full coach layout: 3 short rows at the front, then rows of 4 with an aisle, then a back bench of 5.
   const total = Math.max(42, trip.layoutSeats || cap);
   const layout = [];
@@ -317,12 +317,25 @@ function openSeats(trip, keep, need) {
     $$("[data-s]", el).forEach(b => b.onclick = () => { const s = b.dataset.s; if (sel.has(s)) sel.delete(s); else if (sel.size < (need || 8)) sel.add(s); draw(); });
   };
   draw();
-  $("#go", el).onclick = () => openPoints(trip, [...sel], need);
+  $("#go", el).onclick = () => points ? finishTripSelection(trip, [...sel], need, points.boarding, points.drop) : openPoints(trip, [...sel], need);
 }
-function openPoints(trip, seats, need) {
-  let boarding = "", drop = "";
+function finishTripSelection(trip, seats, need, boarding, drop) {
+  const leg = { trip: { _id: trip._id, routeId: trip.route._id, origin: trip.route.origin, destination: trip.route.destination, date: trip.date, time: trip.time, arrival: trip.arrival || "", fare: trip.fare_kes, tiers: trip.tiers }, seats, boarding, drop };
+  const q = new URLSearchParams(location.search);
+  if (q.get("return") && q.get("leg") !== "return") {
+    store.set("mp_out", leg);
+    go(`/booking/${q.get("return")}?from=${encodeURIComponent(trip.route.destination)}&to=${encodeURIComponent(trip.route.origin)}&leg=return&return=${q.get("return")}`);
+    return;
+  }
+  const out = q.get("leg") === "return" ? store.get("mp_out") : null;
+  store.set("mp_trip", out ? { ...out, ret: leg } : leg);
+  store.del("mp_out"); store.del("mp_pax"); store.set("mp_step", "details");
+  go("/checkout");
+}
+function openPoints(trip, seats, need, initialPoints) {
+  let boarding = initialPoints && initialPoints.boarding || "";
+  let drop = initialPoints && initialPoints.drop || "";
   const o = trip.route.origin, d = trip.route.destination;
-  // Keep the original point value for server validation and use a clearer display label.
   const pointLabel = (point, city) => {
     const name = String(point || "").trim();
     return name && name.toLowerCase() === String(city || "").trim().toLowerCase()
@@ -332,37 +345,43 @@ function openPoints(trip, seats, need) {
   const bps = trip.boardPoints && trip.boardPoints.length ? trip.boardPoints : [o + " Office", o + " Stage"];
   const dps = trip.dropPoints && trip.dropPoints.length ? trip.dropPoints : [d + " Office", d + " Stage"];
   const el = openSheet(`
-    <div class="sheet-head"><button class="x" id="bk" style="margin:0" aria-label="Back">←</button><div><h3>Choose your travel points</h3><small>${seats.length} seat${seats.length > 1 ? "s" : ""} · ${esc(seats.join(", "))}</small></div><button class="x" aria-label="Close">×</button></div>
+    <div class="sheet-head"><button class="x" id="bk" style="margin:0" aria-label="Back to buses">←</button><div><h3>Choose your travel points</h3><small>${esc(o)} → ${esc(d)} · ${esc(longDate(trip.date))}</small></div><button class="x" aria-label="Close">×</button></div>
     <div class="sheet-body">
       <div class="point-step active" id="boarding-step">
         <div class="point-step-head"><span class="step-num">1</span><div><b>Choose boarding point</b><small>Where will you board the bus?</small></div></div>
         <div id="bp" class="point-options"></div>
-        <div class="point-selected" id="boarding-selected" hidden></div>
-        <button class="btn block" id="to-drop" disabled>Proceed to choose dropping point</button>
+        <div class="point-selected" id="boarding-selected" ${boarding ? "" : "hidden"}></div>
+        <button class="btn block" id="to-drop" ${boarding ? "" : "disabled"}>Continue to dropping point</button>
       </div>
       <div class="point-step" id="drop-step" hidden>
         <div class="point-step-head"><span class="step-num red">2</span><div><b>Choose dropping point</b><small>Where would you like to get off?</small></div></div>
         <div id="dp" class="point-options"></div>
-        <div class="point-selected" id="drop-selected" hidden></div>
-        <button class="btn block" id="back-boarding" type="button">← Change boarding point</button>
+        <div class="point-selected" id="drop-selected" ${drop ? "" : "hidden"}></div>
+        <button class="btn ghost block" id="back-boarding" type="button">← Change boarding point</button>
       </div>
       <div class="note">Please arrive at your boarding point at least 30 minutes before departure.</div>
     </div>
-    <div class="sheet-foot"><div><small>Total · ${seats.length} seat${seats.length > 1 ? "s" : ""}</small><b>${ksh(seatsCost(trip, seats))}</b></div><button class="btn" id="cont" disabled>Continue</button></div>`);
-  const ptBtn = (k, name, tm, red) => {
+    <div class="sheet-foot"><div><small>Next step</small><b>Select your seat</b></div><button class="btn" id="cont" disabled>Continue to seats</button></div>`);
+  const ptBtn = (k, name, tm) => {
     const displayName = pointLabel(name, k === "b" ? o : d);
-    return `<button type="button" class="pt" data-k="${k}" data-v="${esc(name)}"><span class="dot"></span><div><b>${esc(displayName)}</b><small>${k === "b" ? "Boarding location" : "Drop-off location"}</small></div>${tm ? `<span class="tm"${red ? ' style="color:var(--red)"' : ""}>${red ? "≈ " : ""}${esc(tm)}</span>` : ""}</button>`;
+    const selected = (k === "b" && boarding === name) || (k === "d" && drop === name);
+    return `<button type="button" class="pt ${selected ? "on" : ""}" data-k="${k}" data-v="${esc(name)}"><span class="dot"></span><div><b>${esc(displayName)}</b><small>${k === "b" ? "Boarding location" : "Drop-off location"}</small></div>${tm ? `<span class="tm">${esc(tm)}</span>` : ""}</button>`;
   };
-  $("#bp", el).innerHTML = bps.map(n => ptBtn("b", n, trip.time, false)).join("");
-  $("#dp", el).innerHTML = dps.map(n => ptBtn("d", n, trip.arrival, true)).join("");
+  $("#bp", el).innerHTML = bps.map(n => ptBtn("b", n, trip.time)).join("");
+  $("#dp", el).innerHTML = dps.map(n => ptBtn("d", n, trip.arrival)).join("");
+  const showSelected = () => {
+    if (boarding) $("#boarding-selected", el).innerHTML = `<span>Selected boarding point</span><b>${esc(pointLabel(boarding, o))}</b>`;
+    if (drop) $("#drop-selected", el).innerHTML = `<span>Selected dropping point</span><b>${esc(pointLabel(drop, d))}</b>`;
+    $("#cont", el).disabled = !boarding || !drop;
+  };
+  showSelected();
   $$(".x", el).forEach(x => { if (x.id !== "bk") x.onclick = closeSheet; });
-  $("#bk", el).onclick = () => openSeats(trip, seats, need);
+  $("#bk", el).onclick = closeSheet;
   $$(".pt[data-k='b']", el).forEach(b => b.onclick = () => {
     boarding = b.dataset.v;
     $$(".pt[data-k='b']", el).forEach(x => x.classList.toggle("on", x === b));
     $("#boarding-selected", el).hidden = false;
-    $("#boarding-selected", el).innerHTML = `<span>Selected boarding point</span><b>${esc(boarding)}</b>`;
-    $("#to-drop", el).disabled = false;
+    showSelected();
   });
   $("#to-drop", el).onclick = () => {
     $("#boarding-step", el).hidden = true;
@@ -378,21 +397,11 @@ function openPoints(trip, seats, need) {
     drop = b.dataset.v;
     $$(".pt[data-k='d']", el).forEach(x => x.classList.toggle("on", x === b));
     $("#drop-selected", el).hidden = false;
-    $("#drop-selected", el).innerHTML = `<span>Selected drop-off point</span><b>${esc(drop)}</b>`;
-    $("#cont", el).disabled = false;
+    showSelected();
   });
   $("#cont", el).onclick = () => {
-    const leg = { trip: { _id: trip._id, routeId: trip.route._id, origin: o, destination: d, date: trip.date, time: trip.time, arrival: trip.arrival || "", fare: trip.fare_kes, tiers: trip.tiers }, seats, boarding, drop };
-    const q = new URLSearchParams(location.search);
-    if (q.get("return") && q.get("leg") !== "return") {
-      store.set("mp_out", leg);
-      go(`/booking/${q.get("return")}?from=${encodeURIComponent(d)}&to=${encodeURIComponent(o)}&leg=return&return=${q.get("return")}`);
-      return;
-    }
-    const out = q.get("leg") === "return" ? store.get("mp_out") : null;
-    store.set("mp_trip", out ? { ...out, ret: leg } : leg);
-    store.del("mp_out"); store.del("mp_pax"); store.set("mp_step", "details");
-    go("/checkout");
+    if (!boarding || !drop) return;
+    openSeats(trip, seats || [], need, { boarding, drop });
   };
 }
 
