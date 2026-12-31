@@ -345,7 +345,7 @@ function openPoints(trip, seats, need, initialPoints) {
   };
   const bps = trip.boardPoints && trip.boardPoints.length ? trip.boardPoints : [o + " Office", o + " Stage"];
   const dps = trip.dropPoints && trip.dropPoints.length ? trip.dropPoints : [d + " Office", d + " Stage"];
-  const el = openSheet(\`
+  const el = openSheet(`
     <style>
       .mp-ena-stops{margin:-12px -12px 0;background:#f9fafb;min-height:100%}
       .mp-ena-head{background:#e3221c;color:#fff;padding:17px 16px 16px;position:sticky;top:0;z-index:3}
@@ -378,8 +378,8 @@ function openPoints(trip, seats, need, initialPoints) {
     <div class="mp-ena-stops">
       <header class="mp-ena-head">
         <div class="mp-ena-title"><button id="bk" type="button" aria-label="Back to buses">‹</button><span>Choose your stops</span><button id="mp-close" type="button" style="margin-left:auto" aria-label="Close">×</button></div>
-        <div class="mp-ena-date">\${esc(longDate(trip.date))}</div>
-        <div class="mp-ena-route"><span id="mp-stop-from">\${esc(o.toUpperCase())}</span><span class="busico">🚌</span><span id="mp-stop-to">\${esc(d.toUpperCase())}</span></div>
+        <div class="mp-ena-date">${esc(longDate(trip.date))}</div>
+        <div class="mp-ena-route"><span id="mp-stop-from">${esc(o.toUpperCase())}</span><span class="busico">🚌</span><span id="mp-stop-to">${esc(d.toUpperCase())}</span></div>
         <div class="mp-ena-tabs">
           <button type="button" class="mp-ena-tab active" id="mp-tab-boarding">1 Boarding</button>
           <button type="button" class="mp-ena-tab" id="mp-tab-dropping">2 Dropping</button>
@@ -387,7 +387,7 @@ function openPoints(trip, seats, need, initialPoints) {
       </header>
       <div class="mp-ena-list" id="mp-stops-list"></div>
       <div class="mp-ena-foot"><button type="button" class="mp-ena-next" id="mp-next">Next: Select Dropping Stop</button><div class="mp-ena-hint">Choose a stop to continue your booking</div></div>
-    </div>\`);
+    </div>`);
   const list = $("#mp-stops-list", el);
   const tabB = $("#mp-tab-boarding", el), tabD = $("#mp-tab-dropping", el);
   const next = $("#mp-next", el);
@@ -403,11 +403,11 @@ function openPoints(trip, seats, need, initialPoints) {
       const chosen = selected === name;
       const display = pointLabel(name, isBoarding ? o : d);
       const time = isBoarding ? trip.time : trip.arrival;
-      return \`<button type="button" class="mp-ena-stop \${chosen ? "selected" : ""}" data-point="\${esc(name)}">
+      return `<button type="button" class="mp-ena-stop ${chosen ? "selected" : ""}" data-point="${esc(name)}">
         <span class="mp-ena-radio"></span>
-        <span class="mp-ena-stop-info"><span class="mp-ena-stop-name">\${esc(display)}</span><span class="mp-ena-stop-desc">📍 \${isBoarding ? "Boarding point" : "Dropping point"}</span></span>
-        <span class="mp-ena-time"><b>\${esc(time || "As scheduled")}</b><small>\${esc(longDate(trip.date))}</small></span>
-      </button>\`;
+        <span class="mp-ena-stop-info"><span class="mp-ena-stop-name">${esc(display)}</span><span class="mp-ena-stop-desc">📍 ${isBoarding ? "Boarding point" : "Dropping point"}</span></span>
+        <span class="mp-ena-time"><b>${esc(time || "As scheduled")}</b><small>${esc(longDate(trip.date))}</small></span>
+      </button>`;
     }).join("");
     $$("[data-point]", list).forEach(button => button.onclick = () => {
       if (isBoarding) boarding = button.dataset.point;
