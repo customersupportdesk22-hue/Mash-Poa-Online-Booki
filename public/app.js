@@ -286,7 +286,7 @@ function openSeats(trip, keep, need) {
             ...(f.vip ? [{name:"VIP",price:f.vip,cls:"vip",desc:"Premium seat"}] : [])
           ].map(x => `<div class="seat-guide-card"><span class="seat-guide-swatch ${x.cls}"></span><div class="seat-guide-info"><b>${x.name}</b><small>${x.desc}</small></div><strong>${ksh(x.price)}</strong></div>`).join(""); })()}
         </div>
-        <p class="seat-guide-help">${need ? `Choose exactly ${need} seat${need > 1 ? "s" : ""} to match your outbound trip.` : "Tap an available seat to select it. You can choose up to 8 seats."}</p>
+        <p class="seat-guide-help">${need ? `Choose exactly ${need} seat${need > 1 ? "s" : ""} to match your outbound trip.` : "Tap an available seat to select it."}</p>
       </section></div>
     <div class="sheet-foot"><div><small id="cnt"></small><b id="tot"></b></div><button class="btn" id="go">Continue</button></div>`);
   $(".x", el).onclick = closeSheet;
