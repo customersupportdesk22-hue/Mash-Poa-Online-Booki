@@ -335,6 +335,7 @@ function finishTripSelection(trip, seats, need, boarding, drop) {
 function openPoints(trip, seats, need, initialPoints) {
   let boarding = initialPoints && initialPoints.boarding || "";
   let drop = initialPoints && initialPoints.drop || "";
+  let activeTab = "boarding";
   const o = trip.route.origin, d = trip.route.destination;
   const pointLabel = (point, city) => {
     const name = String(point || "").trim();
@@ -344,66 +345,91 @@ function openPoints(trip, seats, need, initialPoints) {
   };
   const bps = trip.boardPoints && trip.boardPoints.length ? trip.boardPoints : [o + " Office", o + " Stage"];
   const dps = trip.dropPoints && trip.dropPoints.length ? trip.dropPoints : [d + " Office", d + " Stage"];
-  const el = openSheet(`
-    <div class="sheet-head"><button class="x" id="bk" style="margin:0" aria-label="Back to buses">←</button><div><h3>Choose your travel points</h3><small>${esc(o)} → ${esc(d)} · ${esc(longDate(trip.date))}</small></div><button class="x" aria-label="Close">×</button></div>
-    <div class="sheet-body">
-      <div class="point-step active" id="boarding-step">
-        <div class="point-step-head"><span class="step-num">1</span><div><b>Choose boarding point</b><small>Where will you board the bus?</small></div></div>
-        <div id="bp" class="point-options"></div>
-        <div class="point-selected" id="boarding-selected" ${boarding ? "" : "hidden"}></div>
-        <button class="btn block" id="to-drop" ${boarding ? "" : "disabled"}>Continue to dropping point</button>
-      </div>
-      <div class="point-step" id="drop-step" hidden>
-        <div class="point-step-head"><span class="step-num red">2</span><div><b>Choose dropping point</b><small>Where would you like to get off?</small></div></div>
-        <div id="dp" class="point-options"></div>
-        <div class="point-selected" id="drop-selected" ${drop ? "" : "hidden"}></div>
-        <button class="btn ghost block" id="back-boarding" type="button">← Change boarding point</button>
-      </div>
-      <div class="note">Please arrive at your boarding point at least 30 minutes before departure.</div>
-    </div>
-    <div class="sheet-foot"><div><small>Next step</small><b>Select your seat</b></div><button class="btn" id="cont" disabled>Continue to seats</button></div>`);
-  const ptBtn = (k, name, tm) => {
-    const displayName = pointLabel(name, k === "b" ? o : d);
-    const selected = (k === "b" && boarding === name) || (k === "d" && drop === name);
-    return `<button type="button" class="pt ${selected ? "on" : ""}" data-k="${k}" data-v="${esc(name)}"><span class="dot"></span><div><b>${esc(displayName)}</b><small>${k === "b" ? "Boarding location" : "Drop-off location"}</small></div>${tm ? `<span class="tm">${esc(tm)}</span>` : ""}</button>`;
+  const el = openSheet(\`
+    <style>
+      .mp-ena-stops{margin:-12px -12px 0;background:#f9fafb;min-height:100%}
+      .mp-ena-head{background:#e3221c;color:#fff;padding:17px 16px 16px;position:sticky;top:0;z-index:3}
+      .mp-ena-title{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:800}
+      .mp-ena-title button{border:0;background:transparent;color:#fff;font-size:25px;line-height:1;padding:0 4px;cursor:pointer}
+      .mp-ena-date{font-size:12px;opacity:.9;margin:5px 0 0 34px}
+      .mp-ena-route{display:flex;justify-content:space-between;align-items:center;margin:16px 2px 0;font-size:16px;font-weight:800}
+      .mp-ena-route .busico{font-size:20px}
+      .mp-ena-tabs{display:flex;background:rgba(255,255,255,.2);border-radius:10px;margin-top:15px;padding:4px;gap:4px}
+      .mp-ena-tab{flex:1;padding:11px 8px;border:0;border-radius:8px;background:transparent;color:#fff;font-size:13px;font-weight:800;cursor:pointer}
+      .mp-ena-tab.active{background:#fff;color:#e3221c}
+      .mp-ena-list{padding:12px 0 112px}
+      .mp-ena-stop{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:15px 14px;margin:0 0 11px;display:flex;align-items:center;gap:13px;cursor:pointer;min-height:82px}
+      .mp-ena-stop.selected{border-color:#e3221c;box-shadow:0 0 0 2px #fee2e2}
+      .mp-ena-radio{width:23px;height:23px;border-radius:50%;border:2px solid #d1d5db;display:flex;align-items:center;justify-content:center;flex:none}
+      .mp-ena-stop.selected .mp-ena-radio{border-color:#e3221c}
+      .mp-ena-stop.selected .mp-ena-radio:after{content:"";width:11px;height:11px;border-radius:50%;background:#e3221c}
+      .mp-ena-stop-info{flex:1;min-width:0}
+      .mp-ena-stop-name{font-size:14px;font-weight:800;color:#1a1a1a;line-height:1.35}
+      .mp-ena-stop-desc{font-size:11px;color:#6b7280;margin-top:5px}
+      .mp-ena-time{text-align:right;flex:none}
+      .mp-ena-time b{display:block;font-size:13px;color:#1a1a1a}
+      .mp-ena-time small{display:block;font-size:10px;color:#6b7280;margin-top:3px}
+      .mp-ena-foot{position:sticky;bottom:0;background:#fff;border-top:1px solid #e5e7eb;padding:13px 16px calc(13px + env(safe-area-inset-bottom));z-index:4}
+      .mp-ena-next{width:100%;border:0;border-radius:10px;background:#e3221c;color:#fff;padding:16px;font-size:15px;font-weight:800;cursor:pointer}
+      .mp-ena-next:disabled{background:#d1d5db;color:#6b7280;cursor:not-allowed}
+      .mp-ena-hint{text-align:center;color:#6b7280;font-size:11px;margin-top:8px}
+      @media(min-width:700px){.mp-ena-stops{max-width:620px;margin:0 auto}.mp-ena-list{padding-left:16px;padding-right:16px}}
+    </style>
+    <div class="mp-ena-stops">
+      <header class="mp-ena-head">
+        <div class="mp-ena-title"><button id="bk" type="button" aria-label="Back to buses">‹</button><span>Choose your stops</span><button id="mp-close" type="button" style="margin-left:auto" aria-label="Close">×</button></div>
+        <div class="mp-ena-date">\${esc(longDate(trip.date))}</div>
+        <div class="mp-ena-route"><span id="mp-stop-from">\${esc(o.toUpperCase())}</span><span class="busico">🚌</span><span id="mp-stop-to">\${esc(d.toUpperCase())}</span></div>
+        <div class="mp-ena-tabs">
+          <button type="button" class="mp-ena-tab active" id="mp-tab-boarding">1 Boarding</button>
+          <button type="button" class="mp-ena-tab" id="mp-tab-dropping">2 Dropping</button>
+        </div>
+      </header>
+      <div class="mp-ena-list" id="mp-stops-list"></div>
+      <div class="mp-ena-foot"><button type="button" class="mp-ena-next" id="mp-next">Next: Select Dropping Stop</button><div class="mp-ena-hint">Choose a stop to continue your booking</div></div>
+    </div>\`);
+  const list = $("#mp-stops-list", el);
+  const tabB = $("#mp-tab-boarding", el), tabD = $("#mp-tab-dropping", el);
+  const next = $("#mp-next", el);
+  const render = () => {
+    const isBoarding = activeTab === "boarding";
+    const points = isBoarding ? bps : dps;
+    const selected = isBoarding ? boarding : drop;
+    tabB.classList.toggle("active", isBoarding);
+    tabD.classList.toggle("active", !isBoarding);
+    next.textContent = isBoarding ? "Next: Select Dropping Stop" : "Next: Select Seats";
+    next.disabled = !selected;
+    list.innerHTML = points.map(name => {
+      const chosen = selected === name;
+      const display = pointLabel(name, isBoarding ? o : d);
+      const time = isBoarding ? trip.time : trip.arrival;
+      return \`<button type="button" class="mp-ena-stop \${chosen ? "selected" : ""}" data-point="\${esc(name)}">
+        <span class="mp-ena-radio"></span>
+        <span class="mp-ena-stop-info"><span class="mp-ena-stop-name">\${esc(display)}</span><span class="mp-ena-stop-desc">📍 \${isBoarding ? "Boarding point" : "Dropping point"}</span></span>
+        <span class="mp-ena-time"><b>\${esc(time || "As scheduled")}</b><small>\${esc(longDate(trip.date))}</small></span>
+      </button>\`;
+    }).join("");
+    $$("[data-point]", list).forEach(button => button.onclick = () => {
+      if (isBoarding) boarding = button.dataset.point;
+      else drop = button.dataset.point;
+      render();
+    });
   };
-  $("#bp", el).innerHTML = bps.map(n => ptBtn("b", n, trip.time)).join("");
-  $("#dp", el).innerHTML = dps.map(n => ptBtn("d", n, trip.arrival)).join("");
-  const showSelected = () => {
-    if (boarding) $("#boarding-selected", el).innerHTML = `<span>Selected boarding point</span><b>${esc(pointLabel(boarding, o))}</b>`;
-    if (drop) $("#drop-selected", el).innerHTML = `<span>Selected dropping point</span><b>${esc(pointLabel(drop, d))}</b>`;
-    $("#to-drop", el).disabled = !boarding;
-    $("#cont", el).disabled = !boarding || !drop;
-  };
-  showSelected();
-  $$(".x", el).forEach(x => { if (x.id !== "bk") x.onclick = closeSheet; });
-  $("#bk", el).onclick = closeSheet;
-  $$(".pt[data-k='b']", el).forEach(b => b.onclick = () => {
-    boarding = b.dataset.v;
-    $$(".pt[data-k='b']", el).forEach(x => x.classList.toggle("on", x === b));
-    $("#boarding-selected", el).hidden = false;
-    showSelected();
-  });
-  $("#to-drop", el).onclick = () => {
-    $("#boarding-step", el).hidden = true;
-    $("#drop-step", el).hidden = false;
-    $("#drop-step", el).scrollIntoView({behavior:"smooth",block:"start"});
-  };
-  $("#back-boarding", el).onclick = () => {
-    $("#drop-step", el).hidden = true;
-    $("#boarding-step", el).hidden = false;
-    $("#boarding-step", el).scrollIntoView({behavior:"smooth",block:"start"});
-  };
-  $$(".pt[data-k='d']", el).forEach(b => b.onclick = () => {
-    drop = b.dataset.v;
-    $$(".pt[data-k='d']", el).forEach(x => x.classList.toggle("on", x === b));
-    $("#drop-selected", el).hidden = false;
-    showSelected();
-  });
-  $("#cont", el).onclick = () => {
-    if (!boarding || !drop) return;
+  tabB.onclick = () => { activeTab = "boarding"; render(); };
+  tabD.onclick = () => { activeTab = "dropping"; render(); };
+  next.onclick = () => {
+    if (activeTab === "boarding") {
+      if (!boarding) return;
+      activeTab = "dropping";
+      render();
+      return;
+    }
+    if (!drop) return;
     openSeats(trip, seats || [], need, { boarding, drop });
   };
+  $("#bk", el).onclick = closeSheet;
+  $("#mp-close", el).onclick = closeSheet;
+  render();
 }
 
 /* ---------- checkout ---------- */
