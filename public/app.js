@@ -71,9 +71,9 @@ async function viewHome() {
   </div></section>
   <div class="wrap"><form class="search" id="search">
     <div class="tabs"><button type="button" class="tab on" data-trip="one">One way</button><button type="button" class="tab" data-trip="round">Round trip</button></div>
-    <div class="fld"><label>FROM</label><div class="ctl">${ico.pin("#e3221c")}<input id="from" type="text" placeholder="Leaving from" autocomplete="off" autocapitalize="words" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="from-list"></div><ul class="sugg" id="from-list" role="listbox" hidden></ul></div>
+    <div class="fld"><label>FROM</label><div class="ctl">${ico.pin("#e3221c")}<input id="from" type="text" placeholder="Enter departure city" autocomplete="off" autocapitalize="words" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="from-list"></div><ul class="sugg" id="from-list" role="listbox" hidden></ul></div>
     <div class="swap-row"><button type="button" class="swap" id="swap" aria-label="Swap">⇄</button></div>
-    <div class="fld"><label>TO</label><div class="ctl">${ico.pin("#e3221c")}<input id="to" type="text" placeholder="Going to" autocomplete="off" autocapitalize="words" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="to-list"></div><ul class="sugg" id="to-list" role="listbox" hidden></ul></div>
+    <div class="fld"><label>TO</label><div class="ctl">${ico.pin("#e3221c")}<input id="to" type="text" placeholder="Enter Destination city" autocomplete="off" autocapitalize="words" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="to-list"></div><ul class="sugg" id="to-list" role="listbox" hidden></ul></div>
     <div class="fld"><label class="travel-date-label">TRAVEL DATE</label><div class="ctl">${ico.cal}<input id="date" type="date" required></div></div>
     <div class="fld" id="retfld" hidden><label>Return</label><div class="ctl">${ico.cal}<input id="retdate" type="date"></div></div>
     <button class="btn block" type="submit">Search buses</button>
