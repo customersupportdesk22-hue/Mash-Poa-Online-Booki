@@ -351,7 +351,7 @@ function openPoints(trip, seats, need) {
     <div class="sheet-foot"><div><small>Total · ${seats.length} seat${seats.length > 1 ? "s" : ""}</small><b>${ksh(seatsCost(trip, seats))}</b></div><button class="btn" id="cont" disabled>Continue</button></div>`);
   const ptBtn = (k, name, tm, red) => {
     const displayName = pointLabel(name, k === "b" ? o : d);
-    return `<button type="button" class="pt" data-k="${k}" data-v="${esc(name)}"><span class="dot"></span><div><b>${esc(displayName)}</b><small>${k === "b" ? "Boarding location" : "Drop-off location"}</small></div>${tm ? `<span class="tm"${red ? ' style="color:var(--red)' : ""}>${red ? "≈ " : ""}${esc(tm)}</span>` : ""}</button>`;
+    return `<button type="button" class="pt" data-k="${k}" data-v="${esc(name)}"><span class="dot"></span><div><b>${esc(displayName)}</b><small>${k === "b" ? "Boarding location" : "Drop-off location"}</small></div>${tm ? `<span class="tm"${red ? ' style="color:var(--red)"' : ""}>${red ? "≈ " : ""}${esc(tm)}</span>` : ""}</button>`;
   };
   $("#bp", el).innerHTML = bps.map(n => ptBtn("b", n, trip.time, false)).join("");
   $("#dp", el).innerHTML = dps.map(n => ptBtn("d", n, trip.arrival, true)).join("");
