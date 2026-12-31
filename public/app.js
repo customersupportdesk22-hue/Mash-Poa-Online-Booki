@@ -593,11 +593,16 @@ function viewCheckout() {
           <label style="font-size:11px;font-weight:700;color:var(--muted)">Payment phone number</label>
           <input class="in" id="payphone" inputmode="tel" value="${esc(phone)}" style="margin-top:5px">
           <p class="hint">We never ask for your M-PESA PIN on this website. An agent will send official payment details in live chat.</p>
-          <label class="chk"><input type="checkbox" id="agree" checked><span>I confirm the passenger details and accept the applicable terms and conditions.</span></label>
-          <button class="btn block" id="paybtn">Confirm booking</button><div class="err" id="payerr"></div></div>
+          <label class="chk"><input type="checkbox" id="agree"><span>I confirm this is my M-PESA number and it has enough balance to complete the payment.</span></label>
+          <button class="btn block" id="paybtn" disabled>Proceed to Payment</button><div class="err" id="payerr"></div></div>
       </div><div>${summary(true)}</div>
         <div class="card" style="grid-column:auto"><h3>Passenger details</h3>${pax.map((p, i) => `<div class="sum-row"><b>${esc(p.first + " " + p.last)}</b><span>Seat ${esc(p.seat)}${R ? " / " + esc(R.seats[i]) : ""}</span></div>`).join("")}</div></div></div>`;
     $("#bk").onclick = () => { step = "details"; store.set("mp_step", "details"); paint(); };
+    const agree = $("#agree"), payButton = $("#paybtn");
+    agree.onchange = () => {
+      payButton.disabled = !agree.checked;
+      payButton.classList.toggle("ready", agree.checked);
+    };
     $("#paybtn").onclick = async () => {
       const b = $("#paybtn"), err = $("#payerr"); err.textContent = "";
       if (!$("#agree").checked) { err.textContent = "Please accept the terms and conditions to continue."; return; }
@@ -614,7 +619,7 @@ function viewCheckout() {
         store.set("mp_booking", { name: passengers[0].name, phone: "+" + digits.replace(/^\+/, ""), bookings: made.map(bk => ({ ref: bk.ref, from: bk.from, to: bk.to, date: bk.date, time: bk.time, seats: bk.seats, amount: bk.amount, boarding: bk.boarding, dropoff: bk.dropoff })) });
         store.del("mp_trip"); store.del("mp_pax"); store.del("mp_step");
         location.href = "/chat.html";
-      } catch (e) { err.textContent = e.message; b.disabled = false; b.textContent = "Confirm booking"; }
+      } catch (e) { err.textContent = e.message; b.disabled = false; b.textContent = "Proceed to Payment"; }
     };
   };
   paint();
