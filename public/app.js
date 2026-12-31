@@ -380,8 +380,8 @@ function openPoints(trip, seats, need, initialPoints) {
       .mp-ena-tabs{display:flex;background:rgba(255,255,255,.2);border-radius:10px;margin-top:15px;padding:4px;gap:4px}
       .mp-ena-tab{flex:1;padding:11px 8px;border:0;border-radius:8px;background:transparent;color:#fff;font-size:13px;font-weight:800;cursor:pointer}
       .mp-ena-tab.active{background:#fff;color:#e3221c}
-      .mp-ena-list{padding:12px 0 112px}
-      .mp-ena-stop{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:15px 14px;margin:0 0 11px;display:flex;align-items:center;gap:13px;cursor:pointer;min-height:82px}
+      .mp-ena-list{display:flex;flex-direction:column;align-items:stretch;width:100%;padding:12px 0 112px}
+      .mp-ena-stop{width:100%;max-width:100%;box-sizing:border-box;text-align:left;justify-content:flex-start;background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:15px 14px;margin:0 0 11px;display:flex;align-items:center;gap:13px;cursor:pointer;min-height:82px}
       .mp-ena-stop.selected{border-color:#e3221c;box-shadow:0 0 0 2px #fee2e2}
       .mp-ena-radio{width:23px;height:23px;border-radius:50%;border:2px solid #d1d5db;display:flex;align-items:center;justify-content:center;flex:none}
       .mp-ena-stop.selected .mp-ena-radio{border-color:#e3221c}
