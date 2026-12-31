@@ -435,8 +435,63 @@ function viewCheckout() {
     $("#bk").onclick = () => history.back();
     $("#editpts").onclick = () => history.back();
     $("#topay").onclick = () => { step = "pay"; store.set("mp_step", "pay"); paint(); window.scrollTo(0, 0); };
-    $$(".pax-h").forEach(h => h.onclick = () => { open = Number(h.dataset.i); paint(); });
-    $$(".savepax").forEach(b => b.onclick = () => savePax(Number(b.dataset.i)));
+    $(".pax-h").forEach(h => h.onclick = () => { open = Number(h.dataset.i); paint(); });
+    const readPassenger = i => {
+      const f = $(`.pax-f[data-i="${i}"]`);
+      if (!f) return null;
+      const v = n => (f.querySelector(`[name="${n}"]`).value || "").trim();
+      return { first:v("first"), last:v("last"), docType:v("docType"), docNumber:v("docNumber"), nationality:v("nationality"), code:v("code"), phone:v("phone").replace(/\\D/g,"").replace(/^0+/,""), email:v("email") };
+    };
+    const passengerError = d => {
+      if (!d.first || !d.last) return "Enter the passenger's first and last name.";
+      if (d.docNumber.length < 5) return "Enter a valid document number.";
+      if (!d.nationality) return "Select the passenger's nationality.";
+      if (d.phone.length < 8 || d.phone.length > 12) return "Enter a valid phone number, for example 712 345 678.";
+      if (!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(d.email)) return "Enter a valid email for the ticket.";
+      return "";
+    };
+    const refreshPaymentButton = () => {
+      const button = $("#topay");
+      if (button) button.disabled = !pax.every(p => p.done);
+    };
+    $(".pax-f").forEach(f => {
+      const i = Number(f.dataset.i);
+      const updateDraft = () => {
+        const d = readPassenger(i);
+        if (!d) return;
+        Object.assign(pax[i], d, {done:false});
+        save();
+        refreshPaymentButton();
+      };
+      f.querySelectorAll("input,select").forEach(field => {
+        field.addEventListener("input", updateDraft);
+        field.addEventListener("change", updateDraft);
+        field.addEventListener("blur", () => {
+          const d = readPassenger(i);
+          if (!d) return;
+          const error = passengerError(d);
+          if (error) {
+            const box = $("#err" + i);
+            if (box) box.textContent = "";
+            return;
+          }
+          Object.assign(pax[i], d, {done:true});
+          save();
+          refreshPaymentButton();
+          const head = $(".pax-h").find(h => Number(h.dataset.i) === i);
+          if (head) {
+            head.classList.add("ok");
+            head.querySelector(".num").textContent = "✓";
+            head.querySelector("small").textContent = (R ? "Outbound seat " + pax[i].seat + " · Return seat " + R.seats[i] : "Seat " + pax[i].seat) + " · Standard · " + d.first + " " + d.last;
+            const pill = head.querySelector(".pill");
+            if (pill) { pill.classList.remove("warn"); pill.classList.add("ok"); pill.textContent = "Complete"; }
+          }
+          if (pax.every(p => p.done)) {
+            setTimeout(() => { const target = $("#topay"); if (target) target.scrollIntoView({behavior:"smooth",block:"center"}); }, 80);
+          }
+        });
+      });
+    });
   };
   const paxHtml = (p, i, isOpen) => {
     const head = `<div class="pax-h ${p.done ? "ok" : ""}" data-i="${i}"><span class="num">${p.done ? "✓" : i + 1}</span><div><b>Passenger ${i + 1}</b><small>${R ? "Outbound seat " + esc(p.seat) + " · Return seat " + esc(R.seats[i]) : "Seat " + esc(p.seat)} · Standard${p.done ? " · " + esc(p.first + " " + p.last) : ""}</small></div><span class="pill ${p.done ? "ok" : "warn"}">${p.done ? "Complete" : "Action required"}</span></div>`;
@@ -449,7 +504,7 @@ function viewCheckout() {
       <div><label>Nationality <em>*</em></label><select class="in" name="nationality"><option value="">Select nationality</option>${NATIONS.map(x => `<option ${p.nationality === x ? "selected" : ""}>${x}</option>`).join("")}</select></div>
       <div class="phone-wrap"><label>Passenger phone <em>*</em></label><div class="phone"><select class="in" name="code">${CODES.map(([c, n]) => `<option value="${c}" ${p.code === c ? "selected" : ""}>${c} ${n}</option>`).join("")}</select><input class="in" name="phone" inputmode="tel" value="${esc(p.phone)}" placeholder="712 345 678"></div></div>
       <div class="full"><label>Ticket email <em>*</em></label><input class="in" name="email" type="email" value="${esc(p.email)}" placeholder="you@example.com" autocomplete="email"></div>
-      <div class="full"><div class="err" id="err${i}"></div><button class="btn dark sm savepax" data-i="${i}">Save passenger</button></div></div></div>`;
+      <div class="full"><div class="err" id="err${i}"></div><small class="hint pax-auto-hint">Passenger details are saved automatically when complete.</small></div></div></div>`;
   };
   const savePax = i => {
     const f = $(`.pax-f[data-i="${i}"]`), v = n => (f.querySelector(`[name="${n}"]`).value || "").trim();
