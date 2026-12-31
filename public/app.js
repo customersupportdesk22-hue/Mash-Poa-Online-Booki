@@ -450,11 +450,11 @@ function viewCheckout() {
           docNumber: v("docNumber"),
           nationality: v("nationality") || "Kenyan",
           code: v("code") || "+254",
-          phone: v("phone").replace(/\\D/g, "").replace(/^0+/, ""),
+          phone: v("phone").replace(/\D/g, "").replace(/^0+/, ""),
           email: v("email")
         };
         Object.assign(pax[i], d);
-        pax[i].done = !!(d.first && d.last && d.docNumber.length >= 5 && d.phone.length >= 8 && d.phone.length <= 12 && /^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(d.email));
+        pax[i].done = !!(d.first && d.last && d.docNumber.length >= 5 && d.phone.length >= 8 && d.phone.length <= 12 && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email));
         save();
         const head = f.parentElement.querySelector(".pax-h");
         if (head) {
