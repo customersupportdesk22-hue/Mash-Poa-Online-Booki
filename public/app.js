@@ -239,7 +239,7 @@ async function viewResults() {
     <div class="meta">${t.availableSeats ? `<span class="seats-left">${t.availableSeats} seat${t.availableSeats === 1 ? "" : "s"} left</span>` : `<span class="seats-left">Sold out</span>`}${am}</div>
     <div class="price"><div class="tiers"><div>Normal<b>${ksh(f.normal)}</b></div>${f.business ? `<div>Business<b>${ksh(f.business)}</b></div>` : ""}${f.vip ? `<div>VIP<b>${ksh(f.vip)}</b></div>` : ""}</div><button class="btn sm" data-id="${esc(t._id)}" ${t.availableSeats ? "" : "disabled"}>Select seats</button></div>
   </article>`; }).join("");
-    $("[data-id]", list).forEach(b => b.onclick = () => openPoints(trips.find(t => t._id === b.dataset.id), null, isRet ? out0.seats.length : 0));
+    $$("[data-id]", list).forEach(b => b.onclick = () => openPoints(trips.find(t => t._id === b.dataset.id), null, isRet ? out0.seats.length : 0));
   };
   // show something instantly: last result if we have one, otherwise placeholders
   let cached = null; try { cached = JSON.parse(sessionStorage.getItem(ck)); } catch {}
@@ -447,7 +447,7 @@ function viewCheckout() {
     $("#bk").onclick = () => history.back();
     $("#editpts").onclick = () => history.back();
     $("#topay").onclick = () => { step = "pay"; store.set("mp_step", "pay"); paint(); window.scrollTo(0, 0); };
-    $(".pax-h").forEach(h => h.onclick = () => { open = Number(h.dataset.i); paint(); });
+    $$(".pax-h").forEach(h => h.onclick = () => { open = Number(h.dataset.i); paint(); });
     $$(".pax-f").forEach(f => {
       const i = Number(f.dataset.i);
       const sync = () => {
