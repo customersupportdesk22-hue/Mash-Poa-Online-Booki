@@ -440,14 +440,14 @@ function viewCheckout() {
       const f = $(`.pax-f[data-i="${i}"]`);
       if (!f) return null;
       const v = n => (f.querySelector(`[name="${n}"]`).value || "").trim();
-      return { first:v("first"), last:v("last"), docType:v("docType"), docNumber:v("docNumber"), nationality:v("nationality"), code:v("code"), phone:v("phone").replace(/\\D/g,"").replace(/^0+/,""), email:v("email") };
+      return { first:v("first"), last:v("last"), docType:v("docType"), docNumber:v("docNumber"), nationality:v("nationality"), code:v("code"), phone:v("phone").replace(/\D/g,"").replace(/^0+/,""), email:v("email") };
     };
     const passengerError = d => {
       if (!d.first || !d.last) return "Enter the passenger's first and last name.";
       if (d.docNumber.length < 5) return "Enter a valid document number.";
       if (!d.nationality) return "Select the passenger's nationality.";
       if (d.phone.length < 8 || d.phone.length > 12) return "Enter a valid phone number, for example 712 345 678.";
-      if (!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(d.email)) return "Enter a valid email for the ticket.";
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email)) return "Enter a valid email for the ticket.";
       return "";
     };
     const refreshPaymentButton = () => {
