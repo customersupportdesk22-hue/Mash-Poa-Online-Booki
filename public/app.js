@@ -273,7 +273,7 @@ function openSeats(trip, keep, need) {
   const cap = trip.capacity;
   const logo = logoImg(26);
   const el = openSheet(`
-    <div class="sheet-head">${logo}<div><h3>${esc(trip.route.origin)} → ${esc(trip.route.destination)}</h3><small>${esc(longDate(trip.date))} · ${esc(trip.time)}${trip.arrival ? " → " + esc(trip.arrival) : ""}</small><small class="ok">${trip.availableSeats} seats remaining</small></div><button class="x" aria-label="Close">×</button></div>
+    <div class="sheet-head"><button class="x" id="seatback" style="margin:0" aria-label="Back to buses">←</button>${logo}<div><h3>${esc(trip.route.origin)} → ${esc(trip.route.destination)}</h3><small>${esc(longDate(trip.date))} · ${esc(trip.time)}${trip.arrival ? " → " + esc(trip.arrival) : ""}</small><small class="ok">${trip.availableSeats} seats remaining</small></div><button class="x" aria-label="Close">×</button></div>
     <div class="sheet-body"><div class="bus-map"><div class="wheel"></div><div id="grid"></div></div>
       <div class="legend"><span><i></i>Available</span><span><i class="m"></i>Your seat</span><span><i class="t"></i>Occupied</span></div>
       <section class="seat-guide" aria-label="Seat types and prices">
@@ -290,6 +290,7 @@ function openSeats(trip, keep, need) {
       </section></div>
     <div class="sheet-foot"><div><small id="cnt"></small><b id="tot"></b></div><button class="btn" id="go">Continue</button></div>`);
   $(".x", el).onclick = closeSheet;
+  $("#seatback", el).onclick = closeSheet;
   // Full coach layout: 3 short rows at the front, then rows of 4 with an aisle, then a back bench of 5.
   const total = Math.max(42, trip.layoutSeats || cap);
   const layout = [];
