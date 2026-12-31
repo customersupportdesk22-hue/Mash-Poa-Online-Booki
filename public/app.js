@@ -104,7 +104,7 @@ async function viewHome() {
   const combo = (input, listEl, getGroups, onPick, badge) => {
     let lastQ = null;
     const hide = () => { listEl.hidden = true; lastQ = null; input.setAttribute("aria-expanded", "false"); };
-    const pick = v => { input.value = v; hide(); onPick && onPick(v); };
+    const pick = v => { input.value = v; hide(); input.blur(); onPick && onPick(v); };
     const flat = () => getGroups("").flatMap(g => g.items);
     const show = () => {
       const q = input.value.trim().toLowerCase();
