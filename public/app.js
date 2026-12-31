@@ -98,7 +98,7 @@ async function viewHome() {
   const served = (f, t) => !!f && !!t && f !== t && (rs.some(r => r.origin === f && r.destination === t) || (dtowns.includes(f) && dtowns.includes(t)));
   const titleCase = v => String(v).trim().replace(/\s+/g, " ").replace(/\b\w/g, c => c.toUpperCase());
   const resolve = v => exact(places, v);
-  // Dropdown: opens on tap with our routes first, then the full destination list; typing filters it.
+  // Search-style autocomplete: one clean matching list, with no separate route groups.
   const dcoast = new Set(((cfg && cfg.destinations && cfg.destinations.coast) || []).map(x => x.toLowerCase()));
   const region = t => t === "Nairobi" ? "Kenya · Capital" : ["Kampala", "Mbale"].includes(t) ? "Uganda" : dcoast.has(t.toLowerCase()) ? "Kenya · Coast" : "Kenya";
   const combo = (input, listEl, getGroups, onPick, badge) => {
@@ -108,11 +108,15 @@ async function viewHome() {
     const flat = () => getGroups("").flatMap(g => g.items);
     const show = () => {
       const q = input.value.trim().toLowerCase();
-      // Keep suggestions closed until the customer has typed at least 2 letters.
-      if (q.length < 2) { hide(); return; }
+      // Match the other booking search: wait for 3 typed letters, then show one flat list.
+      if (q.length < 3) { hide(); return; }
       if (!listEl.hidden && q === lastQ) return; lastQ = q;
-      const groups = getGroups(q).map(g => ({ title: g.title, items: g.items.filter(x => x.toLowerCase().includes(q)).sort((a, b) => (b.toLowerCase().startsWith(q) - a.toLowerCase().startsWith(q))).slice(0, 40) })).filter(g => g.items.length);
-      listEl.innerHTML = groups.length ? `<li class="hint-li sel">Select city</li>` + groups.map(g => `<li class="grp">${esc(g.title)}</li>` + g.items.map(h => `<li role="option" data-v="${esc(h)}"><span class="ci">${ico.pin("#e3221c")}</span><span class="cn"><b>${esc(h)}</b><small>${esc(region(h))}</small></span>${badge && badge(h) ? `<span class="tag">${esc(badge(h))}</span>` : ""}</li>`).join("")).join("") : `<li class="hint-li">No matching place. Check the spelling.</li>`;
+      const matches = flat().filter(x => x.toLowerCase().includes(q))
+        .sort((a, b) => (Number(b.toLowerCase().startsWith(q)) - Number(a.toLowerCase().startsWith(q))) || a.localeCompare(b))
+        .slice(0, 40);
+      listEl.innerHTML = matches.length
+        ? `<li class="hint-li sel">Select city</li>` + matches.map(h => `<li role="option" data-v="${esc(h)}"><span class="ci">${ico.pin("#e3221c")}</span><span class="cn"><b>${esc(h)}</b><small>${esc(region(h))}</small></span>${badge && badge(h) ? `<span class="tag">${esc(badge(h))}</span>` : ""}</li>`).join("")
+        : `<li class="hint-li">No matching place. Check the spelling.</li>`;
       listEl.hidden = false; input.setAttribute("aria-expanded", "true"); listEl.scrollTop = 0;
     };
     input.addEventListener("input", () => {
