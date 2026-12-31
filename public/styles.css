@@ -473,3 +473,37 @@ body:has(.sheet-back){overflow:hidden}
 .seat-guide-card strong{margin-left:auto;white-space:nowrap;color:#111827;font-size:14px;font-weight:800}
 .seat-guide .seat-guide-help{margin:12px 0 0;padding-top:10px;border-top:1px solid #e5e7eb;color:#374151;font-size:12px;font-weight:600}
 @media(min-width:480px){.seat-guide-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.seat-guide-card{align-items:flex-start;flex-wrap:wrap}.seat-guide-card strong{width:100%;margin:2px 0 0 32px}}
+
+
+/* Clear two-stage boarding and drop-off selection */
+.point-step{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
+.point-step-head{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.point-step-head .step-num{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:50%;background:var(--green);color:#fff;font-weight:800}
+.point-step-head .step-num.red{background:var(--red)}
+.point-step-head b{display:block;font-size:14px;color:var(--ink)}
+.point-step-head small{display:block;margin-top:3px;color:var(--muted);font-size:12px}
+.point-options{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.point-options .pt{margin:0;min-height:64px;padding:12px;background:#f8f9fb}
+.point-options .pt>div{min-width:0}
+.point-options .pt b{font-size:12px;line-height:1.35}
+.point-options .pt small{display:block;margin-top:3px}
+.point-options .pt .tm{font-size:11px;white-space:nowrap}
+.point-selected{display:flex;flex-direction:column;gap:4px;padding:11px 12px;margin:12px 0;background:#edf8f1;border:1px solid #b9e4c8;border-radius:10px}
+.point-selected span{font-size:10px;color:var(--green);font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.point-selected b{font-size:13px;color:var(--ink)}
+.point-step>.btn{margin-top:12px}
+#drop-step .point-step-head{margin-bottom:14px}
+#back-boarding{background:#f1f3f7;color:var(--ink)}
+#topay{scroll-margin-top:22px}
+.pax-f input,.pax-f select{min-width:0;width:100%}
+.pax-f .savepax{min-height:44px;padding:11px 18px}
+@media(max-width:520px){
+  .point-options{grid-template-columns:1fr}
+  .point-step{padding:12px}
+  .point-options .pt{min-height:58px}
+  .sheet-body{padding:12px}
+  .sheet-foot{position:sticky;bottom:0;background:#fff;z-index:2;padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+  .cols{gap:10px}
+  .pax-f{grid-template-columns:1fr;gap:10px}
+  .pax-f .full{grid-column:1}
+}
