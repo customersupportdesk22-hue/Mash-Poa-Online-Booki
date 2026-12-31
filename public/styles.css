@@ -45,7 +45,7 @@ h1,h2,h3,p{margin-top:0}
 .tab{border:0;background:transparent;padding:14px;border-radius:10px;font-weight:700;color:var(--muted);font-size:16px}
 .tab.on{background:var(--red-l);color:var(--red)}
 .fld{margin-bottom:6px;position:relative}
-.fld label{display:block;font-size:13px;font-weight:700;color:var(--muted);margin:10px 4px 6px;letter-spacing:.03em;text-transform:uppercase}
+.fld label{display:block;font-size:15px;font-weight:800;color:#171b25;margin:10px 4px 6px;letter-spacing:.04em;text-transform:uppercase}.fld label.travel-date-label{font-size:18px;font-weight:900;color:#111827;letter-spacing:.06em}
 .ctl{display:flex;align-items:center;gap:10px;border:1px solid var(--line);background:#f8f9fb;border-radius:12px;padding:0 14px;height:52px}
 .ctl svg{flex:none}
 .ctl select,.ctl input{flex:1;min-width:0;border:0;background:transparent;font:inherit;font-size:16px;color:var(--ink);height:100%;outline:0;appearance:none;-webkit-appearance:none}
