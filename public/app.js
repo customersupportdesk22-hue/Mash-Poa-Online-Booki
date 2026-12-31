@@ -173,7 +173,7 @@ async function viewHome() {
   $("#search").onsubmit = e => {
     e.preventDefault();
     const from = resolve(fromEl.value), to = resolve(toEl.value), date = dateEl.value;
-    if (!from || !to) { $("#feedback").textContent = !from ? "Pick the place you are leaving from from the list. Type at least 3 letters." : "Pick the place you are going to from the list. Type at least 3 letters."; return; }
+    if (!from || !to) { const rawFrom = fromEl.value.trim(), rawTo = toEl.value.trim(); $("#feedback").textContent = !from ? (rawFrom.length >= 3 ? "Choose your departure city from the list." : rawFrom ? "Enter at least 3 letters for your departure city." : "Please enter your departure city.") : (rawTo.length >= 3 ? "Choose your destination city from the list." : rawTo ? "Enter at least 3 letters for your destination city." : "Please enter your destination city."); return; }
     if (from.toLowerCase() === to.toLowerCase()) { $("#feedback").textContent = "Leaving from and going to cannot be the same place."; return; }
     const ret = retEl.value;
     if (round && (!ret || ret < date)) { $("#feedback").textContent = "Choose a return date on or after your departure date."; return; }
