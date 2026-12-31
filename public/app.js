@@ -483,7 +483,7 @@ function viewCheckout() {
     <div class="total"><span>Total payable</span><b>${ksh(total)}</b></div>`;
   const paint = () => {
     if (step === "pay") return paintPay();
-    app.innerHTML = `<div class="wrap">${`<button class="back" id="bk">← Back to buses</button>`}${stepsBar("details")}
+    app.innerHTML = `<style>.ena-pax-card{background:#fff;border:1px solid #e5e7eb;border-radius:16px;margin:0 0 16px;overflow:hidden;box-shadow:0 3px 14px rgba(15,23,42,.05)}.ena-pax-head{display:flex;align-items:center;gap:12px;padding:16px;background:#f9fafb;border-bottom:1px solid #e5e7eb;cursor:pointer;min-height:76px}.ena-pax-head .num{width:40px;height:40px;flex:none;border-radius:50%;display:grid;place-items:center;background:#ff5e00;color:#fff;font-size:18px;font-weight:800}.ena-pax-head.ok .num{background:#16a34a}.ena-pax-head-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}.ena-pax-head-copy b{font-size:15px;color:#1a1a1a}.ena-pax-head-copy small{font-size:11px;color:#6b7280}.ena-pax-head .pill{white-space:nowrap}.ena-pax-chevron{font-size:22px;color:#6b7280}.ena-pax-form{padding:16px!important;display:block!important}.ena-pax-section-title{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:800;color:#1f2937;margin:2px 0 13px}.ena-pax-section-title:not(:first-child){margin-top:22px}.ena-pax-section-title span{width:28px;height:28px;border-radius:7px;background:#fff0e6;display:grid;place-items:center}.ena-pax-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px 12px}.ena-pax-grid>div{min-width:0}.ena-pax-grid label{display:block;font-size:11px;font-weight:700;color:#6b7280;margin-bottom:7px}.ena-pax-grid label em{color:#e3221c;font-style:normal}.ena-pax-grid .in{width:100%;min-width:0;height:46px;border:1px solid #dfe3e9;border-radius:9px;background:#fff;padding:0 12px;font-size:14px;color:#1f2937;outline:none}.ena-pax-grid .in:focus{border-color:#ff5e00;box-shadow:0 0 0 3px #ff5e0018}.ena-pax-wide{grid-column:1/-1}.ena-pax-grid .phone{display:flex;gap:8px}.ena-pax-grid .phone select{max-width:46%;flex:none}.ena-pax-grid .phone input{flex:1;min-width:0}.ena-pax-form .err{margin-top:12px}.ena-pax-form .pax-auto-hint{display:block;margin-top:8px;color:#6b7280;line-height:1.5}@media(max-width:480px){.ena-pax-form{padding:14px!important}.ena-pax-grid{grid-template-columns:1fr;gap:12px}.ena-pax-wide{grid-column:auto}.ena-pax-head{padding:13px;gap:9px}.ena-pax-head .pill{font-size:10px;padding:4px 7px}}</style><div class="wrap">${`<button class="back" id="bk">← Back to buses</button>`}${stepsBar("details")}
       <div class="cols"><div>
         <div class="card trip-strip"><div><small style="color:var(--red);font-weight:800">${R ? "OUTBOUND" : "TRIP"}</small><b>${esc(T.trip.origin)} → ${esc(T.trip.destination)}</b><small>${esc(longDate(T.trip.date))} · ${esc(T.trip.time)}${T.trip.arrival ? " → " + esc(T.trip.arrival) : ""}</small></div><span class="pill">${T.seats.length} seat${T.seats.length > 1 ? "s" : ""} · ${esc(T.seats.join(", "))}</span></div>
         <h3 id="passenger-details-heading" style="margin:16px 2px 10px;font-size:14px">Passenger details</h3>
@@ -550,17 +550,25 @@ function viewCheckout() {
     });;
   };
   const paxHtml = (p, i, isOpen) => {
-    const head = `<div class="pax-h ${p.done ? "ok" : ""}" data-i="${i}"><span class="num">${p.done ? "✓" : i + 1}</span><div><b>Passenger ${i + 1}</b><small>${R ? "Outbound seat " + esc(p.seat) + " · Return seat " + esc(R.seats[i]) : "Seat " + esc(p.seat)} · Standard${p.done ? " · " + esc(p.first + " " + p.last) : ""}</small></div><span class="pill ${p.done ? "ok" : "warn"}">${p.done ? "Complete" : "Action required"}</span></div>`;
-    if (!isOpen) return `<div class="pax">${head}</div>`;
-    return `<div class="pax open">${head}<div class="pax-f" data-i="${i}">
-      <div><label>First name <em>*</em></label><input class="in" name="first" value="${esc(p.first)}" placeholder="First name" autocomplete="given-name"></div>
-      <div><label>Last name <em>*</em></label><input class="in" name="last" value="${esc(p.last)}" placeholder="Last name" autocomplete="family-name"></div>
-      <div><label>Document type <em>*</em></label><select class="in" name="docType">${["National ID", "Passport", "Alien ID"].map(x => `<option ${p.docType === x ? "selected" : ""}>${x}</option>`).join("")}</select></div>
-      <div><label>Document number <em>*</em></label><input class="in" name="docNumber" value="${esc(p.docNumber)}" placeholder="Enter document number"></div>
-      <div><label>Nationality <em>*</em></label><select class="in" name="nationality">${NATIONS.map(x => `<option ${p.nationality === x ? "selected" : ""}>${x}</option>`).join("")}</select></div>
-      <div class="phone-wrap"><label>Passenger phone <em>*</em></label><div class="phone"><select class="in" name="code">${CODES.map(([c, n]) => `<option value="${c}" ${p.code === c ? "selected" : ""}>${c} ${n}</option>`).join("")}</select><input class="in" name="phone" inputmode="tel" value="${esc(p.phone)}" placeholder="712 345 678"></div></div>
-      <div class="full"><label>Ticket email <em>*</em></label><input class="in" name="email" type="email" value="${esc(p.email)}" placeholder="you@example.com" autocomplete="email"></div>
-      <div class="full"><div class="err" id="err${i}"></div><small class="hint pax-auto-hint">Passenger details are saved automatically when complete.</small></div></div></div>`;
+    const seatText = R ? "Outbound seat " + esc(p.seat) + " · Return seat " + esc(R.seats[i]) : "Seat " + esc(p.seat);
+    const head = `<div class="pax-h ena-pax-head ${p.done ? "ok" : ""}" data-i="${i}"><span class="num">${p.done ? "✓" : i + 1}</span><div class="ena-pax-head-copy"><b>Passenger ${i + 1}</b><small>${seatText}${p.done ? " · " + esc(p.first + " " + p.last) : ""}</small></div><span class="pill ${p.done ? "ok" : "warn"}">${p.done ? "Complete" : "Action required"}</span><span class="ena-pax-chevron">${isOpen ? "−" : "+"}</span></div>`;
+    if (!isOpen) return `<section class="pax ena-pax-card">${head}</section>`;
+    return `<section class="pax open ena-pax-card">${head}<div class="pax-f ena-pax-form" data-i="${i}">
+      <div class="ena-pax-section-title"><span>👤</span> Personal information</div>
+      <div class="ena-pax-grid">
+        <div><label>First name <em>*</em></label><input class="in" name="first" value="${esc(p.first)}" placeholder="Enter first name" autocomplete="given-name"></div>
+        <div><label>Last name <em>*</em></label><input class="in" name="last" value="${esc(p.last)}" placeholder="Enter last name" autocomplete="family-name"></div>
+        <div><label>Document type <em>*</em></label><select class="in" name="docType">${["National ID", "Passport", "Alien ID"].map(x => `<option ${p.docType === x ? "selected" : ""}>${x}</option>`).join("")}</select></div>
+        <div><label>Document number <em>*</em></label><input class="in" name="docNumber" value="${esc(p.docNumber)}" placeholder="Enter document number"></div>
+        <div><label>Nationality <em>*</em></label><select class="in" name="nationality">${NATIONS.map(x => `<option ${p.nationality === x ? "selected" : ""}>${x}</option>`).join("")}</select></div>
+      </div>
+      <div class="ena-pax-section-title"><span>📞</span> Contact information</div>
+      <div class="ena-pax-grid">
+        <div class="ena-pax-wide"><label>Passenger phone <em>*</em></label><div class="phone"><select class="in" name="code">${CODES.map(([c, n]) => `<option value="${c}" ${p.code === c ? "selected" : ""}>${c} ${n}</option>`).join("")}</select><input class="in" name="phone" inputmode="tel" value="${esc(p.phone)}" placeholder="712 345 678" autocomplete="tel-national"></div></div>
+        <div class="ena-pax-wide"><label>Ticket email <em>*</em></label><input class="in" name="email" type="email" value="${esc(p.email)}" placeholder="you@example.com" autocomplete="email"></div>
+      </div>
+      <div class="err" id="err${i}"></div><small class="hint pax-auto-hint">Your details are saved automatically as you complete the form. No save button is needed.</small>
+    </div></section>`;
   };
   const savePax = i => {
     const f = $(`.pax-f[data-i="${i}"]`), v = n => (f.querySelector(`[name="${n}"]`).value || "").trim();
