@@ -322,8 +322,17 @@ function openSeats(trip, keep, need) {
 function openPoints(trip, seats, need) {
   let boarding = "", drop = "";
   const o = trip.route.origin, d = trip.route.destination;
-  const bps = trip.boardPoints && trip.boardPoints.length ? trip.boardPoints : [o + " Office", o + " Stage"];
-  const dps = trip.dropPoints && trip.dropPoints.length ? trip.dropPoints : [d + " Office", d + " Stage"];
+  // Give city-only travel points a clearer customer-facing location label.
+  // Keep already-specific office/stage names unchanged.
+  const pointLabel = (point, city) => {
+    const name = String(point || "").trim();
+    if (!name) return name;
+    return name.toLowerCase() === String(city || "").trim().toLowerCase()
+      ? name + " Main Office"
+      : name;
+  };
+  const bps = (trip.boardPoints && trip.boardPoints.length ? trip.boardPoints : [o + " Office", o + " Stage"]).map(n => pointLabel(n, o));
+  const dps = (trip.dropPoints && trip.dropPoints.length ? trip.dropPoints : [d + " Office", d + " Stage"]).map(n => pointLabel(n, d));
   const el = openSheet(`
     <div class="sheet-head"><button class="x" id="bk" style="margin:0" aria-label="Back">←</button><div><h3>Choose your travel points</h3><small>${seats.length} seat${seats.length > 1 ? "s" : ""} · ${esc(seats.join(", "))}</small></div><button class="x" aria-label="Close">×</button></div>
     <div class="sheet-body">
