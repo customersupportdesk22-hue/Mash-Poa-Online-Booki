@@ -322,17 +322,15 @@ function openSeats(trip, keep, need) {
 function openPoints(trip, seats, need) {
   let boarding = "", drop = "";
   const o = trip.route.origin, d = trip.route.destination;
-  // Give city-only travel points a clearer customer-facing location label.
-  // Keep already-specific office/stage names unchanged.
+  // Keep the original point value for server validation and use a clearer display label.
   const pointLabel = (point, city) => {
     const name = String(point || "").trim();
-    if (!name) return name;
-    return name.toLowerCase() === String(city || "").trim().toLowerCase()
+    return name && name.toLowerCase() === String(city || "").trim().toLowerCase()
       ? name + " Main Office"
       : name;
   };
-  const bps = (trip.boardPoints && trip.boardPoints.length ? trip.boardPoints : [o + " Office", o + " Stage"]).map(n => pointLabel(n, o));
-  const dps = (trip.dropPoints && trip.dropPoints.length ? trip.dropPoints : [d + " Office", d + " Stage"]).map(n => pointLabel(n, d));
+  const bps = trip.boardPoints && trip.boardPoints.length ? trip.boardPoints : [o + " Office", o + " Stage"];
+  const dps = trip.dropPoints && trip.dropPoints.length ? trip.dropPoints : [d + " Office", d + " Stage"];
   const el = openSheet(`
     <div class="sheet-head"><button class="x" id="bk" style="margin:0" aria-label="Back">←</button><div><h3>Choose your travel points</h3><small>${seats.length} seat${seats.length > 1 ? "s" : ""} · ${esc(seats.join(", "))}</small></div><button class="x" aria-label="Close">×</button></div>
     <div class="sheet-body">
@@ -351,7 +349,10 @@ function openPoints(trip, seats, need) {
       <div class="note">Please arrive at your boarding point at least 30 minutes before departure.</div>
     </div>
     <div class="sheet-foot"><div><small>Total · ${seats.length} seat${seats.length > 1 ? "s" : ""}</small><b>${ksh(seatsCost(trip, seats))}</b></div><button class="btn" id="cont" disabled>Continue</button></div>`);
-  const ptBtn = (k, name, tm, red) => `<button type="button" class="pt" data-k="${k}" data-v="${esc(name)}"><span class="dot"></span><div><b>${esc(name)}</b><small>${k === "b" ? "Boarding location" : "Drop-off location"}</small></div>${tm ? `<span class="tm"${red ? ' style="color:var(--red)"' : ""}>${red ? "≈ " : ""}${esc(tm)}</span>` : ""}</button>`;
+  const ptBtn = (k, name, tm, red) => {
+    const displayName = pointLabel(name, k === "b" ? o : d);
+    return `<button type="button" class="pt" data-k="${k}" data-v="${esc(name)}"><span class="dot"></span><div><b>${esc(displayName)}</b><small>${k === "b" ? "Boarding location" : "Drop-off location"}</small></div>${tm ? `<span class="tm"${red ? ' style="color:var(--red)' : ""}>${red ? "≈ " : ""}${esc(tm)}</span>` : ""}</button>`;
+  };
   $("#bp", el).innerHTML = bps.map(n => ptBtn("b", n, trip.time, false)).join("");
   $("#dp", el).innerHTML = dps.map(n => ptBtn("d", n, trip.arrival, true)).join("");
   $$(".x", el).forEach(x => { if (x.id !== "bk") x.onclick = closeSheet; });
