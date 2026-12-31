@@ -604,7 +604,7 @@ function viewCheckout() {
         <div class="ena-pax-wide"><label>Passenger phone <em>*</em></label><div class="phone"><select class="in" name="code">${CODES.map(([c, n]) => `<option value="${c}" ${p.code === c ? "selected" : ""}>${c} ${n}</option>`).join("")}</select><input class="in" name="phone" inputmode="tel" value="${esc(p.phone)}" placeholder="712 345 678" autocomplete="tel-national"></div></div>
         <div class="ena-pax-wide"><label>Ticket email <em>*</em></label><input class="in" name="email" type="email" value="${esc(p.email)}" placeholder="you@example.com" autocomplete="email"></div>
       </div>
-      <div class="err" id="err${i}"></div><small class="hint pax-auto-hint">Your details are saved automatically as you complete the form. No save button is needed.</small>
+      <div class="err" id="err${i}"></div>
     </div></section>`;
   };
   const savePax = i => {
