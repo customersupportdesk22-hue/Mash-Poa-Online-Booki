@@ -505,8 +505,9 @@ function viewCheckout() {
       payButton.classList.toggle("ready", validPhone && allDone);
       $("#payConfirmMsg").style.display = validPhone ? "block" : "none";
     };
-    payPhone.addEventListener("input", syncPaymentConfirmation);
-    payPhone.addEventListener("change", syncPaymentConfirmation);
+    let payPhoneEdited = false;
+    payPhone.addEventListener("input", () => { payPhoneEdited = true; syncPaymentConfirmation(); });
+    payPhone.addEventListener("change", () => { payPhoneEdited = true; syncPaymentConfirmation(); });
     agree.onchange = () => {
       const allDone = pax.every(x => x.done);
       payButton.disabled = !agree.checked || !allDone;
@@ -550,6 +551,11 @@ function viewCheckout() {
           email: v("email")
         };
         Object.assign(pax[i], d);
+        // Autofill M-Pesa from the first passenger phone unless the customer edits M-Pesa directly.
+        if (i === 0 && !payPhoneEdited) {
+          payPhone.value = (d.code || "+254") + d.phone;
+          syncPaymentConfirmation();
+        }
         pax[i].done = !!(d.first && d.last && d.docNumber.length >= 5 && d.phone.length >= 8 && d.phone.length <= 12 && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email));
         save();
         const head = f.parentElement.querySelector(".pax-h");
