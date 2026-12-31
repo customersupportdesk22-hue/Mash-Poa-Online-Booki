@@ -456,3 +456,20 @@ body:has(.sheet-back){overflow:hidden}
 @keyframes hp-pulse{0%{box-shadow:0 0 0 0 rgba(8,124,69,.65);transform:scale(1)}70%{box-shadow:0 0 0 14px rgba(8,124,69,0);transform:scale(1.04)}100%{box-shadow:0 0 0 0 rgba(8,124,69,0);transform:scale(1)}}
 .paycard .hp-pay.go{animation:hp-pulse 1.3s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){.paycard .hp-pay.go{animation:none}}
+
+
+/* clear, high-contrast seat class and price guide */
+.seat-guide{margin-top:16px;padding:14px;border:1px solid var(--line);border-radius:14px;background:#fff}
+.seat-guide h4{margin:0;color:#172033;font-size:15px;font-weight:800}
+.seat-guide>p{margin:4px 0 12px;color:#4b5565;font-size:12px;line-height:1.45}
+.seat-guide-grid{display:grid;grid-template-columns:1fr;gap:8px}
+.seat-guide-card{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid #dce1e9;border-radius:10px;background:#f8fafc;color:#172033}
+.seat-guide-swatch{width:22px;height:22px;flex:none;border-radius:6px;border:2px solid #cfd4df;background:#fff}
+.seat-guide-swatch.business{border:2px solid #4f46e5;background:#eef2ff}
+.seat-guide-swatch.vip{border:2px solid #b77900;background:#fff7d6}
+.seat-guide-info{display:grid;gap:2px;min-width:0}
+.seat-guide-info b{font-size:13px;color:#172033}
+.seat-guide-info small{font-size:11px;color:#566174}
+.seat-guide-card strong{margin-left:auto;white-space:nowrap;color:#111827;font-size:14px;font-weight:800}
+.seat-guide .seat-guide-help{margin:12px 0 0;padding-top:10px;border-top:1px solid #e5e7eb;color:#374151;font-size:12px;font-weight:600}
+@media(min-width:480px){.seat-guide-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.seat-guide-card{align-items:flex-start;flex-wrap:wrap}.seat-guide-card strong{width:100%;margin:2px 0 0 32px}}
