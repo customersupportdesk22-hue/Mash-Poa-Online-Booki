@@ -372,6 +372,7 @@ function openPoints(trip, seats, need, initialPoints) {
   const showSelected = () => {
     if (boarding) $("#boarding-selected", el).innerHTML = `<span>Selected boarding point</span><b>${esc(pointLabel(boarding, o))}</b>`;
     if (drop) $("#drop-selected", el).innerHTML = `<span>Selected dropping point</span><b>${esc(pointLabel(drop, d))}</b>`;
+    $("#to-drop", el).disabled = !boarding;
     $("#cont", el).disabled = !boarding || !drop;
   };
   showSelected();
