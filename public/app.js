@@ -495,13 +495,25 @@ function viewCheckout() {
     setTimeout(() => { const heading = $("#passenger-details-heading"); if (heading) heading.scrollIntoView({ behavior: "instant", block: "start" }); }, 80);
     $("#bk").onclick = () => history.back();
     $("#editpts").onclick = () => history.back();
-    const agree = $("#agree"), payButton = $("#paybtn");
+    const agree = $("#agree"), payButton = $("#paybtn"), payPhone = $("#payphone");
+    const syncPaymentConfirmation = () => {
+      const digits = payPhone.value.replace(/[^0-9]/g, "");
+      const validPhone = digits.length >= 9 && digits.length <= 12;
+      const allDone = pax.every(x => x.done);
+      agree.checked = validPhone;
+      payButton.disabled = !validPhone || !allDone;
+      payButton.classList.toggle("ready", validPhone && allDone);
+      $("#payConfirmMsg").style.display = validPhone ? "block" : "none";
+    };
+    payPhone.addEventListener("input", syncPaymentConfirmation);
+    payPhone.addEventListener("change", syncPaymentConfirmation);
     agree.onchange = () => {
       const allDone = pax.every(x => x.done);
       payButton.disabled = !agree.checked || !allDone;
       payButton.classList.toggle("ready", agree.checked && allDone);
       $("#payConfirmMsg").style.display = agree.checked ? "block" : "none";
     };
+    syncPaymentConfirmation();
     $("#paybtn").onclick = async () => {
       const b = $("#paybtn"), err = $("#payerr"); err.textContent = "";
       if (!pax.every(x => x.done)) { err.textContent = "Please complete all passenger details first."; return; }
