@@ -271,27 +271,38 @@ function openSeats(trip, keep, need, points) {
   need = need || 0;
   const sel = new Set(keep || []);
   const cap = trip.capacity;
-  const logo = logoImg(26);
   const el = openSheet(`
-    <div class="sheet-head"><button class="x" id="seatback" style="margin:0" aria-label="Back to buses">←</button>${logo}<div><h3>${esc(trip.route.origin)} → ${esc(trip.route.destination)}</h3><small>${esc(longDate(trip.date))} · ${esc(trip.time)}${trip.arrival ? " → " + esc(trip.arrival) : ""}</small><small class="ok">${trip.availableSeats} seats remaining</small></div><button class="x" aria-label="Close">×</button></div>
-    <div class="sheet-body"><div class="bus-map"><div class="wheel"></div><div id="grid"></div></div>
-      <div class="legend"><span><i></i>Available</span><span><i class="m"></i>Your seat</span><span><i class="t"></i>Occupied</span></div>
-      <section class="seat-guide" aria-label="Seat types and prices">
-        <h4>Choose your seat type</h4>
-        <p>Seat numbers show the class. Check the price before selecting.</p>
-        <div class="seat-guide-grid">
-          ${(() => { const f = trip.tiers || { normal: trip.fare_kes }; return [
-            {name:"Normal",price:f.normal,cls:"normal",desc:"Standard seat"},
-            ...(f.business ? [{name:"Business",price:f.business,cls:"business",desc:"Extra comfort"}] : []),
-            ...(f.vip ? [{name:"VIP",price:f.vip,cls:"vip",desc:"Premium seat"}] : [])
-          ].map(x => `<div class="seat-guide-card"><span class="seat-guide-swatch ${x.cls}"></span><div class="seat-guide-info"><b>${x.name}</b><small>${x.desc}</small></div><strong>${ksh(x.price)}</strong></div>`).join(""); })()}
-        </div>
-        <p class="seat-guide-help">${need ? `Choose exactly ${need} seat${need > 1 ? "s" : ""} to match your outbound trip.` : "Tap an available seat to select it."}</p>
-      </section></div>
-    <div class="sheet-foot"><div><small id="cnt"></small><b id="tot"></b></div><button class="btn" id="go">Continue</button></div>`);
-  $(".x", el).onclick = closeSheet;
-  $("#seatback", el).onclick = () => points ? openPoints(trip, [], need, points) : closeSheet;
-  // Full coach layout: 3 short rows at the front, then rows of 4 with an aisle, then a back bench of 5.
+    <div class="mp-seat-screen">
+      <header class="mp-seat-head">
+        <button class="mp-seat-back" id="seatback" type="button" aria-label="Back">‹</button>
+        <div class="mp-seat-head-copy"><h2>Select Your Seats</h2><p>${esc(trip.route.origin)} → ${esc(trip.route.destination)}</p><small>${esc(longDate(trip.date))} · ${esc(trip.time)}${trip.arrival ? " → " + esc(trip.arrival) : ""}</small></div>
+        <button class="mp-seat-close" id="seatclose" type="button" aria-label="Close">×</button>
+      </header>
+      <nav class="mp-seat-tabs" aria-label="Seat information">
+        <button type="button" class="mp-seat-tab active" data-seat-tab="layout">Seats Layout</button>
+        <button type="button" class="mp-seat-tab" data-seat-tab="details">Details</button>
+        <button type="button" class="mp-seat-tab" data-seat-tab="terms">Terms</button>
+      </nav>
+      <div class="mp-seat-content">
+        <section id="mp-seat-layout">
+          <div class="mp-seat-count">Selected: <b id="cnt">0</b> / ${need || 8} seats</div>
+          <div class="mp-seat-legend">
+            <span><i class="normal"></i>Normal</span><span><i class="vip"></i>VIP</span><span><i class="business"></i>Business</span><span><i class="selected"></i>Selected</span><span><i class="booked"></i>Booked</span>
+          </div>
+          <div class="mp-bus-layout"><div class="mp-steering">🛞</div><div id="grid"></div></div>
+          <p class="mp-seat-note">${trip.availableSeats} seats remaining · Tap an available seat to select or deselect it.</p>
+        </section>
+        <section id="mp-seat-details" class="mp-seat-info" hidden><h3>Bus Features</h3><ul><li>Comfortable passenger seating</li><li>Professional onboard service</li><li>Scheduled departure and arrival</li></ul></section>
+        <section id="mp-seat-terms" class="mp-seat-info" hidden><h3>Terms & Conditions</h3><ul><li>Select only the seats you intend to book.</li><li>Booked seats cannot be selected.</li><li>Arrive at your boarding point before departure.</li></ul></section>
+      </div>
+      <footer class="mp-seat-foot"><div><small>TOTAL FARE</small><b id="tot">${ksh(0)}</b></div><button class="btn" id="go" type="button">Select seats to continue</button></footer>
+    </div>`);
+  $("#seatclose", el).onclick = closeSheet;
+  $("#seatback", el).onclick = () => points ? openPoints(trip, [...sel], need, points) : closeSheet;
+  $$("[data-seat-tab]", el).forEach(tab => tab.onclick = () => {
+    $$("[data-seat-tab]", el).forEach(x => x.classList.toggle("active", x === tab));
+    ["layout","details","terms"].forEach(name => { const panel = $("#mp-seat-" + name, el); if (panel) panel.hidden = name !== tab.dataset.seatTab; });
+  });
   const total = Math.max(42, trip.layoutSeats || cap);
   const layout = [];
   for (let k = 1; k <= 3; k++) layout.push([3 * k, null, "aisle", 3 * k - 1, 3 * k - 2]);
@@ -301,23 +312,35 @@ function openSeats(trip, keep, need, points) {
   const draw = () => {
     let h = "";
     for (const row of layout) {
-      h += '<div class="srow">';
+      h += '<div class="mp-seat-row">';
       for (const n of row) {
-        if (n === "aisle") { h += '<span class="aisle"></span>'; continue; }
-        if (n === null) { h += '<span class="seat ghost"></span>'; continue; }
-        const s = String(n), taken = trip.takenSeats.includes(s);
-        h += `<button type="button" class="seat ${taken ? "taken" : sel.has(s) ? "mine" : tierOf(s) !== "normal" ? tierOf(s) : ""}" data-s="${s}" ${taken ? "disabled" : ""}>${s}</button>`;
+        if (n === "aisle") { h += '<span class="mp-seat-aisle"></span>'; continue; }
+        if (n === null) { h += '<span class="mp-seat ghost"></span>'; continue; }
+        const s = String(n), taken = (trip.takenSeats || []).includes(s);
+        const type = tierOf(s);
+        h += `<button type="button" class="mp-seat ${taken ? "booked" : sel.has(s) ? "selected" : type}" data-s="${s}" ${taken ? "disabled" : ""} aria-label="Seat ${s}${taken ? ", booked" : ""}">${s}</button>`;
       }
       h += "</div>";
     }
     $("#grid", el).innerHTML = h;
-    $("#cnt", el).textContent = `${sel.size} seat(s) selected`;
+    $("#cnt", el).textContent = sel.size;
     $("#tot", el).textContent = ksh(seatsCost(trip, [...sel]));
-    const go = $("#go", el); go.disabled = need ? sel.size !== need : !sel.size; go.textContent = need && sel.size !== need ? `Select ${need} seat${need > 1 ? "s" : ""} (${sel.size}/${need})` : sel.size ? `Continue with ${sel.size} seat${sel.size > 1 ? "s" : ""}` : "Select seats to continue";
-    $$("[data-s]", el).forEach(b => b.onclick = () => { const s = b.dataset.s; if (sel.has(s)) sel.delete(s); else if (sel.size < (need || 8)) sel.add(s); draw(); });
+    const go = $("#go", el);
+    go.disabled = need ? sel.size !== need : !sel.size;
+    go.textContent = need && sel.size !== need ? `Select ${need} seat${need > 1 ? "s" : ""} (${sel.size}/${need})` : sel.size ? `Proceed with ${sel.size} seat${sel.size > 1 ? "s" : ""}` : "Select seats to continue";
+    $$("[data-s]", el).forEach(button => button.onclick = () => {
+      const s = button.dataset.s;
+      if (sel.has(s)) sel.delete(s);
+      else if (sel.size < (need || 8)) sel.add(s);
+      draw();
+    });
   };
   draw();
-  $("#go", el).onclick = () => points ? finishTripSelection(trip, [...sel], need, points.boarding, points.drop) : openPoints(trip, [...sel], need);
+  $("#go", el).onclick = () => {
+    if (need && sel.size !== need) return;
+    if (!sel.size) return;
+    points ? finishTripSelection(trip, [...sel], need, points.boarding, points.drop) : openPoints(trip, [...sel], need);
+  };
 }
 function finishTripSelection(trip, seats, need, boarding, drop) {
   const leg = { trip: { _id: trip._id, routeId: trip.route._id, origin: trip.route.origin, destination: trip.route.destination, date: trip.date, time: trip.time, arrival: trip.arrival || "", fare: trip.fare_kes, tiers: trip.tiers }, seats, boarding, drop };
