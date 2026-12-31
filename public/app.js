@@ -108,8 +108,10 @@ async function viewHome() {
     const flat = () => getGroups("").flatMap(g => g.items);
     const show = () => {
       const q = input.value.trim().toLowerCase();
+      // Keep suggestions closed until the customer has typed at least 2 letters.
+      if (q.length < 2) { hide(); return; }
       if (!listEl.hidden && q === lastQ) return; lastQ = q;
-      const groups = getGroups(q).map(g => ({ title: g.title, items: g.items.filter(x => !q || x.toLowerCase().includes(q)).sort((a, b) => (!q ? 0 : (b.toLowerCase().startsWith(q) - a.toLowerCase().startsWith(q)))).slice(0, q ? 40 : 400) })).filter(g => g.items.length);
+      const groups = getGroups(q).map(g => ({ title: g.title, items: g.items.filter(x => x.toLowerCase().includes(q)).sort((a, b) => (b.toLowerCase().startsWith(q) - a.toLowerCase().startsWith(q))).slice(0, 40) })).filter(g => g.items.length);
       listEl.innerHTML = groups.length ? `<li class="hint-li sel">Select city</li>` + groups.map(g => `<li class="grp">${esc(g.title)}</li>` + g.items.map(h => `<li role="option" data-v="${esc(h)}"><span class="ci">${ico.pin("#e3221c")}</span><span class="cn"><b>${esc(h)}</b><small>${esc(region(h))}</small></span>${badge && badge(h) ? `<span class="tag">${esc(badge(h))}</span>` : ""}</li>`).join("")).join("") : `<li class="hint-li">No matching place. Check the spelling.</li>`;
       listEl.hidden = false; input.setAttribute("aria-expanded", "true"); listEl.scrollTop = 0;
     };
