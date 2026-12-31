@@ -456,42 +456,37 @@ function viewCheckout() {
     };
     $(".pax-f").forEach(f => {
       const i = Number(f.dataset.i);
-      const updateDraft = () => {
+      const updatePassenger = () => {
         const d = readPassenger(i);
         if (!d) return;
-        Object.assign(pax[i], d, {done:false});
+        const wasComplete = pax.every(p => p.done);
+        const error = passengerError(d);
+        Object.assign(pax[i], d, { done: !error });
         save();
-        refreshPaymentButton();
+        const head = $(".pax-h").find(h => Number(h.dataset.i) === i);
+        if (head) {
+          head.classList.toggle("ok", !error);
+          head.querySelector(".num").textContent = error ? String(i + 1) : "✓";
+          head.querySelector("small").textContent = (R ? "Outbound seat " + pax[i].seat + " · Return seat " + R.seats[i] : "Seat " + pax[i].seat) + " · Standard" + (!error ? " · " + d.first + " " + d.last : "");
+          const pill = head.querySelector(".pill");
+          if (pill) {
+            pill.classList.toggle("warn", !!error);
+            pill.classList.toggle("ok", !error);
+            pill.textContent = error ? "Action required" : "Complete";
+          }
+        }
+        const button = $("#topay");
+        if (button) button.disabled = !pax.every(p => p.done);
+        if (!error && !wasComplete && pax.every(p => p.done)) {
+          setTimeout(() => { const target = $("#topay"); if (target) target.scrollIntoView({behavior:"smooth",block:"center"}); }, 120);
+        }
       };
       f.querySelectorAll("input,select").forEach(field => {
-        field.addEventListener("input", updateDraft);
-        field.addEventListener("change", updateDraft);
-        field.addEventListener("blur", () => {
-          const d = readPassenger(i);
-          if (!d) return;
-          const error = passengerError(d);
-          if (error) {
-            const box = $("#err" + i);
-            if (box) box.textContent = "";
-            return;
-          }
-          Object.assign(pax[i], d, {done:true});
-          save();
-          refreshPaymentButton();
-          const head = $(".pax-h").find(h => Number(h.dataset.i) === i);
-          if (head) {
-            head.classList.add("ok");
-            head.querySelector(".num").textContent = "✓";
-            head.querySelector("small").textContent = (R ? "Outbound seat " + pax[i].seat + " · Return seat " + R.seats[i] : "Seat " + pax[i].seat) + " · Standard · " + d.first + " " + d.last;
-            const pill = head.querySelector(".pill");
-            if (pill) { pill.classList.remove("warn"); pill.classList.add("ok"); pill.textContent = "Complete"; }
-          }
-          if (pax.every(p => p.done)) {
-            setTimeout(() => { const target = $("#topay"); if (target) target.scrollIntoView({behavior:"smooth",block:"center"}); }, 80);
-          }
-        });
+        field.addEventListener("input", updatePassenger);
+        field.addEventListener("change", updatePassenger);
+        field.addEventListener("blur", updatePassenger);
       });
-    });
+    });;
   };
   const paxHtml = (p, i, isOpen) => {
     const head = `<div class="pax-h ${p.done ? "ok" : ""}" data-i="${i}"><span class="num">${p.done ? "✓" : i + 1}</span><div><b>Passenger ${i + 1}</b><small>${R ? "Outbound seat " + esc(p.seat) + " · Return seat " + esc(R.seats[i]) : "Seat " + esc(p.seat)} · Standard${p.done ? " · " + esc(p.first + " " + p.last) : ""}</small></div><span class="pill ${p.done ? "ok" : "warn"}">${p.done ? "Complete" : "Action required"}</span></div>`;
