@@ -322,27 +322,54 @@ function openSeats(trip, keep, need) {
 function openPoints(trip, seats, need) {
   let boarding = "", drop = "";
   const o = trip.route.origin, d = trip.route.destination;
-  const el = openSheet(`
-    <div class="sheet-head"><button class="x" id="bk" style="margin:0" aria-label="Back">←</button><div><h3>Boarding &amp; drop-off</h3><small>${seats.length} seat${seats.length > 1 ? "s" : ""} · ${esc(seats.join(", "))}</small></div><button class="x" aria-label="Close">×</button></div>
-    <div class="sheet-body">
-      <div class="pt-title"><b>1</b>Boarding point</div>
-      <div id="bp"></div>
-      <div class="pt-title"><b class="r">2</b>Drop-off point</div>
-      <div id="dp"></div>
-      <div class="note">Please arrive at your pickup point at least 30 minutes before departure.</div>
-    </div>
-    <div class="sheet-foot"><div><small>Total (${seats.length} seat${seats.length > 1 ? "s" : ""})</small><b>${ksh(seatsCost(trip, seats))}</b></div><button class="btn" id="cont" disabled>Select both points</button></div>`);
-  const ptBtn = (k, name, tm, red) => `<button class="pt" data-k="${k}" data-v="${esc(name)}"><span class="dot"></span><div><b>${esc(name.toUpperCase())}</b><small>${esc(name.toUpperCase())}</small></div>${tm ? `<span class="tm"${red ? ' style="color:var(--red)"' : ""}>${red ? "≈ " : ""}${esc(tm)}</span>` : ""}</button>`;
   const bps = trip.boardPoints && trip.boardPoints.length ? trip.boardPoints : [o + " Office", o + " Stage"];
   const dps = trip.dropPoints && trip.dropPoints.length ? trip.dropPoints : [d + " Office", d + " Stage"];
+  const el = openSheet(`
+    <div class="sheet-head"><button class="x" id="bk" style="margin:0" aria-label="Back">←</button><div><h3>Choose your travel points</h3><small>${seats.length} seat${seats.length > 1 ? "s" : ""} · ${esc(seats.join(", "))}</small></div><button class="x" aria-label="Close">×</button></div>
+    <div class="sheet-body">
+      <div class="point-step active" id="boarding-step">
+        <div class="point-step-head"><span class="step-num">1</span><div><b>Choose boarding point</b><small>Where will you board the bus?</small></div></div>
+        <div id="bp" class="point-options"></div>
+        <div class="point-selected" id="boarding-selected" hidden></div>
+        <button class="btn block" id="to-drop" disabled>Proceed to choose dropping point</button>
+      </div>
+      <div class="point-step" id="drop-step" hidden>
+        <div class="point-step-head"><span class="step-num red">2</span><div><b>Choose dropping point</b><small>Where would you like to get off?</small></div></div>
+        <div id="dp" class="point-options"></div>
+        <div class="point-selected" id="drop-selected" hidden></div>
+        <button class="btn block" id="back-boarding" type="button">← Change boarding point</button>
+      </div>
+      <div class="note">Please arrive at your boarding point at least 30 minutes before departure.</div>
+    </div>
+    <div class="sheet-foot"><div><small>Total · ${seats.length} seat${seats.length > 1 ? "s" : ""}</small><b>${ksh(seatsCost(trip, seats))}</b></div><button class="btn" id="cont" disabled>Continue</button></div>`);
+  const ptBtn = (k, name, tm, red) => `<button type="button" class="pt" data-k="${k}" data-v="${esc(name)}"><span class="dot"></span><div><b>${esc(name)}</b><small>${k === "b" ? "Boarding location" : "Drop-off location"}</small></div>${tm ? `<span class="tm"${red ? ' style="color:var(--red)"' : ""}>${red ? "≈ " : ""}${esc(tm)}</span>` : ""}</button>`;
   $("#bp", el).innerHTML = bps.map(n => ptBtn("b", n, trip.time, false)).join("");
   $("#dp", el).innerHTML = dps.map(n => ptBtn("d", n, trip.arrival, true)).join("");
   $$(".x", el).forEach(x => { if (x.id !== "bk") x.onclick = closeSheet; });
   $("#bk", el).onclick = () => openSeats(trip, seats, need);
-  $$(".pt", el).forEach(b => b.onclick = () => {
-    $$(`.pt[data-k="${b.dataset.k}"]`, el).forEach(x => x.classList.toggle("on", x === b));
-    if (b.dataset.k === "b") boarding = b.dataset.v; else drop = b.dataset.v;
-    const c = $("#cont", el); c.disabled = !(boarding && drop); c.textContent = boarding && drop ? "Continue" : "Select both points";
+  $$(".pt[data-k='b']", el).forEach(b => b.onclick = () => {
+    boarding = b.dataset.v;
+    $$(".pt[data-k='b']", el).forEach(x => x.classList.toggle("on", x === b));
+    $("#boarding-selected", el).hidden = false;
+    $("#boarding-selected", el).innerHTML = `<span>Selected boarding point</span><b>${esc(boarding)}</b>`;
+    $("#to-drop", el).disabled = false;
+  });
+  $("#to-drop", el).onclick = () => {
+    $("#boarding-step", el).hidden = true;
+    $("#drop-step", el).hidden = false;
+    $("#drop-step", el).scrollIntoView({behavior:"smooth",block:"start"});
+  };
+  $("#back-boarding", el).onclick = () => {
+    $("#drop-step", el).hidden = true;
+    $("#boarding-step", el).hidden = false;
+    $("#boarding-step", el).scrollIntoView({behavior:"smooth",block:"start"});
+  };
+  $$(".pt[data-k='d']", el).forEach(b => b.onclick = () => {
+    drop = b.dataset.v;
+    $$(".pt[data-k='d']", el).forEach(x => x.classList.toggle("on", x === b));
+    $("#drop-selected", el).hidden = false;
+    $("#drop-selected", el).innerHTML = `<span>Selected drop-off point</span><b>${esc(drop)}</b>`;
+    $("#cont", el).disabled = false;
   });
   $("#cont", el).onclick = () => {
     const leg = { trip: { _id: trip._id, routeId: trip.route._id, origin: o, destination: d, date: trip.date, time: trip.time, arrival: trip.arrival || "", fare: trip.fare_kes, tiers: trip.tiers }, seats, boarding, drop };
@@ -425,6 +452,7 @@ function viewCheckout() {
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email)) return err("Enter a valid email for the ticket.");
     Object.assign(pax[i], d, { done: true }); save();
     open = pax.findIndex(p => !p.done); paint();
+    setTimeout(() => { const target = open >= 0 ? document.querySelector(`.pax-f[data-i="${open}"]`) : document.querySelector("#topay"); if (target) target.scrollIntoView({ behavior: "smooth", block: "center" }); }, 80);
   };
   const paintPay = () => {
     const p1 = pax[0], phone = (p1.code || "+254") + p1.phone;
