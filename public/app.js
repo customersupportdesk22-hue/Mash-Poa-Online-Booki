@@ -113,7 +113,17 @@ async function viewHome() {
       listEl.innerHTML = groups.length ? `<li class="hint-li sel">Select city</li>` + groups.map(g => `<li class="grp">${esc(g.title)}</li>` + g.items.map(h => `<li role="option" data-v="${esc(h)}"><span class="ci">${ico.pin("#e3221c")}</span><span class="cn"><b>${esc(h)}</b><small>${esc(region(h))}</small></span>${badge && badge(h) ? `<span class="tag">${esc(badge(h))}</span>` : ""}</li>`).join("")).join("") : `<li class="hint-li">No matching place. Check the spelling.</li>`;
       listEl.hidden = false; input.setAttribute("aria-expanded", "true"); listEl.scrollTop = 0;
     };
-    input.addEventListener("input", show);
+    input.addEventListener("input", () => {
+      const completed = exact(flat(), input.value);
+      if (completed) {
+        input.value = completed;
+        hide();
+        input.blur();
+        onPick && onPick(completed);
+        return;
+      }
+      show();
+    });
     input.addEventListener("focus", show);
     input.addEventListener("click", () => { if (listEl.hidden) show(); });
     input.addEventListener("blur", () => setTimeout(() => { hide(); const m = exact(flat(), input.value); if (m) input.value = m; }, 150));
